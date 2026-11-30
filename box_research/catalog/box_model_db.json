@@ -1,46 +1,4 @@
 {
-  "NP000002": {
-    "id": "NP000002",
-    "type": "NON_TP",
-    "length": 424,
-    "width": 292,
-    "height": 168,
-    "fitting_depth": 8,
-    "rib_thickness": 10,
-    "module_ratio": null,
-    "description": "",
-    "compatible_lids": [],
-    "top_support_points": 4
-  },
-  "NP000003": {
-    "id": "NP000003",
-    "type": "NON_TP",
-    "length": 476,
-    "width": 360,
-    "height": 223,
-    "fitting_depth": 14,
-    "rib_thickness": 16,
-    "module_ratio": null,
-    "description": "",
-    "compatible_lids": [],
-    "top_support_points": 4
-  },
-  "NP015": {
-    "id": "NP015",
-    "type": "NON_TP",
-    "length": 610,
-    "width": 370,
-    "height": 125,
-    "fitting_depth": 8,
-    "rib_thickness": 18,
-    "module_ratio": null,
-    "description": "",
-    "compatible_lids": [
-      "PC-7110P",
-      "RB41"
-    ],
-    "top_support_points": 4
-  },
   "サンボックス#22H": {
     "id": "サンボックス#22H",
     "type": "NON_TP",
@@ -64,32 +22,6 @@
     "height": 48,
     "fitting_depth": 8,
     "rib_thickness": 10,
-    "module_ratio": null,
-    "description": "",
-    "compatible_lids": [],
-    "top_support_points": 4
-  },
-  "NPH025": {
-    "id": "NPH025",
-    "type": "NON_TP",
-    "length": 727,
-    "width": 420,
-    "height": 233,
-    "fitting_depth": 10,
-    "rib_thickness": 18,
-    "module_ratio": null,
-    "description": "",
-    "compatible_lids": [],
-    "top_support_points": 4
-  },
-  "NPHAPP9Y": {
-    "id": "NPHAPP9Y",
-    "type": "NON_TP",
-    "length": 361,
-    "width": 272,
-    "height": 81,
-    "fitting_depth": 8,
-    "rib_thickness": 13,
     "module_ratio": null,
     "description": "",
     "compatible_lids": [],
@@ -119,34 +51,6 @@
     "module_ratio": null,
     "description": "",
     "compatible_lids": [],
-    "top_support_points": 4
-  },
-  "SM000004": {
-    "id": "SM000004",
-    "type": "NON_TP",
-    "length": 365,
-    "width": 285,
-    "height": 125,
-    "fitting_depth": 10,
-    "rib_thickness": 21,
-    "module_ratio": null,
-    "description": "",
-    "compatible_lids": [],
-    "top_support_points": 4
-  },
-  "SP004A5K": {
-    "id": "SP004A5K",
-    "type": "NON_TP",
-    "length": 670,
-    "width": 503,
-    "height": 380,
-    "fitting_depth": 8,
-    "rib_thickness": 16,
-    "module_ratio": null,
-    "description": "",
-    "compatible_lids": [
-      "サンボックス460フタ"
-    ],
     "top_support_points": 4
   },
   "SP129Y01": {
@@ -266,21 +170,6 @@
     ],
     "top_support_points": 4
   },
-  "SP361": {
-    "id": "SP361",
-    "type": "TP",
-    "length": 670,
-    "width": 335,
-    "height": 102.5,
-    "fitting_depth": 10,
-    "rib_thickness": 16,
-    "module_ratio": null,
-    "description": "",
-    "compatible_lids": [
-      "サンボックス360フタ"
-    ],
-    "top_support_points": 4
-  },
   "SP464": {
     "id": "SP464",
     "type": "TP",
@@ -294,60 +183,6 @@
     "compatible_lids": [
       "サンボックス460フタ"
     ],
-    "top_support_points": 4
-  },
-  "SPT59000": {
-    "id": "SPT59000",
-    "type": "NON_TP",
-    "length": 530,
-    "width": 440,
-    "height": 320,
-    "fitting_depth": 10,
-    "rib_thickness": 16,
-    "module_ratio": null,
-    "description": "",
-    "compatible_lids": [],
-    "top_support_points": 4
-  },
-  "STP342B": {
-    "id": "STP342B",
-    "type": "NON_TP",
-    "length": 503,
-    "width": 335,
-    "height": 195,
-    "fitting_depth": 7,
-    "rib_thickness": 16,
-    "module_ratio": null,
-    "description": "",
-    "compatible_lids": [
-      "TP340フタ"
-    ],
-    "top_support_points": 4
-  },
-  "NP00012N": {
-    "id": "NP00012N",
-    "type": "NON_TP",
-    "length": 390,
-    "width": 260,
-    "height": 143,
-    "fitting_depth": 7,
-    "rib_thickness": 10,
-    "module_ratio": null,
-    "description": "",
-    "compatible_lids": [],
-    "top_support_points": 4
-  },
-  "NPH00002": {
-    "id": "NPH00002",
-    "type": "NON_TP",
-    "length": 358,
-    "width": 358,
-    "height": 103,
-    "fitting_depth": 9,
-    "rib_thickness": 17,
-    "module_ratio": null,
-    "description": "",
-    "compatible_lids": [],
     "top_support_points": 4
   },
   "SP331330": {
@@ -682,7 +517,7 @@
   },
   "サンボックス#10-5": {
     "id": "サンボックス#10-5",
-    "type": "TP",
+    "type": "NON_TP",
     "length": 358,
     "width": 358,
     "height": 102.5,
@@ -693,7 +528,8 @@
     "compatible_lids": [
       "#10-5"
     ],
-    "top_support_points": 4
+    "top_support_points": 4,
+    "aliases": []
   },
   "サンボックス#20B": {
     "id": "サンボックス#20B",
@@ -755,7 +591,7 @@
   },
   "F-Box112": {
     "id": "F-Box112",
-    "type": "TP",
+    "type": "NON_TP",
     "length": 335,
     "width": 275,
     "height": 165,
@@ -764,7 +600,8 @@
     "module_ratio": null,
     "description": "",
     "compatible_lids": [],
-    "top_support_points": 4
+    "top_support_points": 4,
+    "aliases": []
   },
   "サンボックスNS20B-2": {
     "id": "サンボックスNS20B-2",
@@ -867,5 +704,124 @@
       "TP340フタ"
     ],
     "top_support_points": 4
+  },
+  "サンボックス#24B": {
+    "id": "サンボックス#24B",
+    "type": "NON_TP",
+    "length": 424,
+    "width": 292,
+    "height": 168,
+    "fitting_depth": 8,
+    "rib_thickness": 10,
+    "module_ratio": null,
+    "description": "",
+    "compatible_lids": [],
+    "top_support_points": 4,
+    "aliases": [
+      "サンボックス#24-B"
+    ]
+  },
+  "サンボックス#28-2B": {
+    "id": "サンボックス#28-2B",
+    "type": "NON_TP",
+    "length": 476,
+    "width": 360,
+    "height": 223,
+    "fitting_depth": 14,
+    "rib_thickness": 16,
+    "module_ratio": null,
+    "description": "",
+    "compatible_lids": [],
+    "top_support_points": 4
+  },
+  "サンボックス#K-10": {
+    "id": "サンボックス#K-10",
+    "type": "NON_TP",
+    "length": 390,
+    "width": 260,
+    "height": 142,
+    "fitting_depth": 7,
+    "rib_thickness": 10,
+    "module_ratio": null,
+    "description": "",
+    "compatible_lids": [],
+    "top_support_points": 4,
+    "aliases": [
+      "サンボックスK-10"
+    ]
+  },
+  "サンボックス#22B-2": {
+    "id": "サンボックス#22B-2",
+    "type": "NON_TP",
+    "length": 606,
+    "width": 369,
+    "height": 125,
+    "fitting_depth": 8,
+    "rib_thickness": 18,
+    "module_ratio": null,
+    "description": "",
+    "compatible_lids": [
+      "PC-7110P",
+      "RB41"
+    ],
+    "top_support_points": 4,
+    "aliases": []
+  },
+  "サンバケット#56N-2": {
+    "id": "サンバケット#56N-2",
+    "type": "NON_TP",
+    "length": 727,
+    "width": 420,
+    "height": 232,
+    "fitting_depth": 10,
+    "rib_thickness": 18,
+    "module_ratio": null,
+    "description": "",
+    "compatible_lids": [],
+    "top_support_points": 4,
+    "aliases": []
+  },
+  "サンボックス#6": {
+    "id": "サンボックス#6",
+    "type": "NON_TP",
+    "length": 361,
+    "width": 272,
+    "height": 81,
+    "fitting_depth": 8,
+    "rib_thickness": 13,
+    "module_ratio": null,
+    "description": "",
+    "compatible_lids": [],
+    "top_support_points": 4
+  },
+  "サンバケット#59N": {
+    "id": "サンバケット#59N",
+    "type": "NON_TP",
+    "length": 540,
+    "width": 445,
+    "height": 325,
+    "fitting_depth": 10,
+    "rib_thickness": 16,
+    "module_ratio": null,
+    "description": "",
+    "compatible_lids": [],
+    "top_support_points": 4,
+    "aliases": [
+      "バケット#59N"
+    ]
+  },
+  "SNコンテナーB#9-3": {
+    "id": "SNコンテナーB#9-3",
+    "type": "NON_TP",
+    "length": 369,
+    "width": 287,
+    "height": 125,
+    "fitting_depth": 10,
+    "rib_thickness": 21,
+    "module_ratio": null,
+    "description": "",
+    "compatible_lids": [],
+    "top_support_points": 4,
+    "aliases": []
   }
 }

@@ -234,14 +234,14 @@
     "id": "132512403002",
     "supplier_name": "アート金属",
     "box_name": "NPHAPP9Y",
-    "box_model_id": "NPHAPP9Y",
+    "box_model_id": "サンボックス#6",
     "lid_id": "無蓋"
   },
   "909151000900": {
     "id": "909151000900",
     "supplier_name": "DENSO",
     "box_name": "NP015",
-    "box_model_id": "NP015",
+    "box_model_id": "サンボックス#22B-2",
     "lid_id": "RB41"
   },
   "256012403000": {
@@ -290,7 +290,7 @@
     "id": "909190128900",
     "supplier_name": "DENSO",
     "box_name": "NP015",
-    "box_model_id": "NP015",
+    "box_model_id": "サンボックス#22B-2",
     "lid_id": "無蓋"
   },
   "163051502000": {
@@ -724,7 +724,7 @@
     "id": "321011212000",
     "supplier_name": "サンコール",
     "box_name": "NPH00002",
-    "box_model_id": "NPH00002",
+    "box_model_id": "サンボックス#10-5",
     "lid_id": "無蓋"
   },
   "117212401005": {
@@ -752,7 +752,7 @@
     "id": "894915008200",
     "supplier_name": "DENSO",
     "box_name": "NP015",
-    "box_model_id": "NP015",
+    "box_model_id": "サンボックス#22B-2",
     "lid_id": "PC-7110P"
   },
   "135A02502000": {
@@ -801,7 +801,7 @@
     "id": "894913305200",
     "supplier_name": "DENSO",
     "box_name": "NP015",
-    "box_model_id": "NP015",
+    "box_model_id": "サンボックス#22B-2",
     "lid_id": "PC-7110P"
   },
   "135212402000": {
@@ -983,7 +983,7 @@
     "id": "903119001000",
     "supplier_name": "NOK",
     "box_name": "NP000003",
-    "box_model_id": "NP000003",
+    "box_model_id": "サンボックス#28-2B",
     "lid_id": "無蓋"
   },
   "117911503000": {
@@ -1039,14 +1039,14 @@
     "id": "130111515000",
     "supplier_name": "帝国ピストン",
     "box_name": "SPT59000",
-    "box_model_id": "SPT59000",
+    "box_model_id": "サンバケット#59N",
     "lid_id": "無蓋"
   },
   "130112404000": {
     "id": "130112404000",
     "supplier_name": "帝国ピストン",
     "box_name": "SPT59000",
-    "box_model_id": "SPT59000",
+    "box_model_id": "サンバケット#59N",
     "lid_id": "無蓋"
   },
   "111151510000": {
@@ -1487,7 +1487,7 @@
     "id": "903600900100",
     "supplier_name": "日本精工",
     "box_name": "NP00012N",
-    "box_model_id": "NP00012N",
+    "box_model_id": "サンボックス#K-10",
     "lid_id": "無蓋"
   },
   "903411802300": {
@@ -1557,7 +1557,7 @@
     "id": "909130210100",
     "supplier_name": "NOK",
     "box_name": "NP000002",
-    "box_model_id": "NP000002",
+    "box_model_id": "サンボックス#24B",
     "lid_id": "無蓋"
   },
   "153011507000": {
@@ -1634,7 +1634,7 @@
     "id": "821261201000",
     "supplier_name": "矢崎総業",
     "box_name": "NPH025",
-    "box_model_id": "NPH025",
+    "box_model_id": "サンバケット#56N-2",
     "lid_id": "無蓋"
   },
   "896157801000": {
@@ -1725,7 +1725,7 @@
     "id": "821251266000",
     "supplier_name": "矢崎総業",
     "box_name": "NPH025",
-    "box_model_id": "NPH025",
+    "box_model_id": "サンバケット#56N-2",
     "lid_id": "無蓋"
   },
   "256851501000": {
@@ -1767,8 +1767,8 @@
     "id": "163052401000",
     "supplier_name": "内山工業",
     "box_name": "SP361",
-    "box_model_id": "SP361",
-    "lid_id": "サンボックス360フタ"
+    "box_model_id": "TP361",
+    "lid_id": "TP36蓋"
   },
   "901050851000": {
     "id": "901050851000",
@@ -1809,7 +1809,7 @@
     "id": "822197602000",
     "supplier_name": "矢崎総業",
     "box_name": "NPH025",
-    "box_model_id": "NPH025",
+    "box_model_id": "サンバケット#56N-2",
     "lid_id": "無蓋"
   },
   "256852501100": {
@@ -1858,7 +1858,7 @@
     "id": "821255219000",
     "supplier_name": "矢崎総業",
     "box_name": "NPH025",
-    "box_model_id": "NPH025",
+    "box_model_id": "サンバケット#56N-2",
     "lid_id": "無蓋"
   },
   "152502501000": {
@@ -1949,7 +1949,7 @@
     "id": "82219K006000",
     "supplier_name": "矢崎総業",
     "box_name": "NPH025",
-    "box_model_id": "NPH025",
+    "box_model_id": "サンバケット#56N-2",
     "lid_id": "無蓋"
   },
   "153703601000": {
@@ -2089,7 +2089,7 @@
     "id": "909190129700",
     "supplier_name": "DENSO",
     "box_name": "NP015",
-    "box_model_id": "NP015",
+    "box_model_id": "サンボックス#22B-2",
     "lid_id": "無蓋"
   },
   "121211505000": {
@@ -2264,7 +2264,7 @@
     "id": "132512403003",
     "supplier_name": "アート金属",
     "box_name": "NPHAPP9Y",
-    "box_model_id": "NPHAPP9Y",
+    "box_model_id": "サンボックス#6",
     "lid_id": "無蓋"
   },
   "904301800800": {
@@ -2362,7 +2362,7 @@
     "id": "132512403001",
     "supplier_name": "アート金属",
     "box_name": "NPHAPP9Y",
-    "box_model_id": "NPHAPP9Y",
+    "box_model_id": "サンボックス#6",
     "lid_id": "無蓋"
   },
   "135652501000": {
@@ -2439,7 +2439,7 @@
     "id": "964116200000",
     "supplier_name": "ムロ",
     "box_name": "SM000004",
-    "box_model_id": "SM000004",
+    "box_model_id": "SNコンテナーB#9-3",
     "lid_id": "無蓋"
   },
   "171382401000": {
@@ -2481,14 +2481,14 @@
     "id": "82219K005000",
     "supplier_name": "矢崎総業",
     "box_name": "NPH025",
-    "box_model_id": "NPH025",
+    "box_model_id": "サンバケット#56N-2",
     "lid_id": "無蓋"
   },
   "82126K004000": {
     "id": "82126K004000",
     "supplier_name": "矢崎総業",
     "box_name": "NPH025",
-    "box_model_id": "NPH025",
+    "box_model_id": "サンバケット#56N-2",
     "lid_id": "無蓋"
   },
   "903015000300": {
