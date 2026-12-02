@@ -6,7 +6,7 @@ constraints/constraints.md の全制約項目に基づき、
 
 v2026-11-03: 新パレット6項目 (length, width, height, max_x_span, max_y_span,
 max_height) 方式に対応。下限(min800)・軸別オーバーハング上限(max_overhang_x_mm /
-max_overhang_y_mm)・670mm例外・旧 max_small_edge_overhang_mm は廃止。
+max_overhang_y_mm)・はみ出しに関する旧670mm例外・旧 max_small_edge_overhang_mm は廃止。
 荷山の長辺/短辺/高さは各上限値「以下」であれば合格 (inclusive、下限なし)。
 オーバーハングは合否に影響しない参考情報 (overhang_mm: left/right/front/back) として
 算出するのみ。底面支持率85%判定は、パレット直置き分についても箱本体底面と
@@ -59,6 +59,9 @@ SUPPORT_CORNER_TOLERANCE_MM = 0.01
 EPS = 1e-3                 # 浮動小数点誤差マージン
 # 荷山スパン・高さの上限比較は、engine 側(1e-9)と揃えて僅かな丸め誤差のみ許容する。
 SPAN_FLOAT_EPS = 1e-9
+MAX_INTERMEDIATE_LAYER_SPREAD_MM = 10.0
+# Z・高さは0.01 mm単位で保存され、配置時にも底面Zを丸める。
+FITTING_SERIALIZATION_TOLERANCE_MM = 0.02
 POSITION_REFERENCE = "combined_footprint_min_xy_top_z"
 
 def get_footprint_bounds(box: Dict[str, Any]) -> Tuple[float, float, float, float]:
@@ -330,9 +333,72 @@ class PalletizeValidator:
             boxes = []
         total_boxes = len(boxes)
 
+        saved_layers = None
+        if data.get("input_mode") == "part_number":
+            summary = data.get("summary")
+            saved_layers = summary.get("total_layers") if isinstance(summary, dict) else None
+            if type(saved_layers) is not int or saved_layers < 0:
+                violations.append("段数の記録が不正です（表示情報）")
+            elif total_boxes == 0 and saved_layers != 0:
+                violations.append("段数の記録が支持関係と一致しません（表示情報）")
+
         if total_boxes == 0:
             violations.append("配置箱数が0です")
             return self._empty_report(test_name, violations, warnings, physical_height)
+
+        layer_by_order: Dict[int, int] = {}
+        layer_heights: Dict[int, List[float]] = {}
+        for box in sorted(boxes, key=lambda item: item["order"]):
+            order = box["order"]
+            bottom = box["position"]["z"]
+            if bottom <= EPS:
+                layer = 0
+            else:
+                bounds = get_footprint_bounds(box)
+                supports = []
+                for other in boxes:
+                    if other["order"] >= order or other["order"] not in layer_by_order:
+                        continue
+                    other_top = other["position"]["z"] + other["dimensions"]["height"]
+                    other_bounds = get_footprint_bounds(other)
+                    if (abs(other_top - (bottom + box["fitting_depth"])) <= 1.0 and
+                            intersects_2d_rect(bounds[0], bounds[1],
+                                               bounds[2] - bounds[0], bounds[3] - bounds[1],
+                                               other_bounds[0], other_bounds[1],
+                                               other_bounds[2] - other_bounds[0],
+                                               other_bounds[3] - other_bounds[1])):
+                        supports.append((layer_by_order[other["order"]], other_top))
+                if not supports:
+                    continue
+                highest_top = max(top for _, top in supports)
+                expected_bottom = highest_top - box["fitting_depth"]
+                if abs(bottom - expected_bottom) > FITTING_SERIALIZATION_TOLERANCE_MM + SPAN_FLOAT_EPS:
+                    violations.append(
+                        f"Order #{order}: 嵌合高さが上段箱の嵌合深さと一致しません "
+                        f"(底面 {bottom:.3f}mm、期待 {expected_bottom:.3f}mm)"
+                    )
+                layer = max(index for index, _ in supports) + 1
+            layer_by_order[order] = layer
+            layer_heights.setdefault(layer, []).append(bottom + box["dimensions"]["height"])
+            if data.get("input_mode") == "part_number" and box.get("layer_index") != layer:
+                violations.append(
+                    f"Order #{order}: 段番号が支持関係と一致しません "
+                    f"({box.get('layer_index')} != {layer})"
+                )
+        if (type(saved_layers) is int and saved_layers >= 0 and
+                len(layer_by_order) == total_boxes and saved_layers != len(layer_heights)):
+            violations.append(
+                f"段数の記録が支持関係と一致しません（表示情報） "
+                f"({saved_layers} != {len(layer_heights)})"
+            )
+        if layer_heights:
+            top_layer = max(layer_heights)
+            for layer, heights in sorted(layer_heights.items()):
+                spread = max(heights) - min(heights)
+                if layer < top_layer and spread > MAX_INTERMEDIATE_LAYER_SPREAD_MM + SPAN_FLOAT_EPS:
+                    violations.append(
+                        f"途中段の上面高さ差: {layer + 1}段目 {spread:.2f}mm > 10.00mm"
+                    )
 
         # -------------------------------------------------------------
         # 1. 荷姿寸法・境界制約の検証 (inclusive、下限なし)

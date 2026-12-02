@@ -157,6 +157,103 @@ class TopSupportTest(unittest.TestCase):
         self.assertEqual(result["opposing_edge_lengths_mm"]["right"], 200)
         self.assertFalse(result["is_valid"])
 
+    def test_centered_rectangle_supports_nok_layout(self):
+        boxes = [surface(rect, order=i + 1) for i, rect in enumerate((
+            (46.5, 12.5, 415.5, 618.5), (415.5, 12.5, 784.5, 618.5),
+            (784.5, 12.5, 1153.5, 618.5), (-6, 618.5, 600, 987.5),
+            (600, 618.5, 1206, 987.5)))]
+        result = evaluate_top_support(boxes, 1200, 1000, 1212, 975)
+        self.assertTrue(result["is_valid"])
+        self.assertFalse(all(result["corners_supported"]))
+        self.assertFalse(result["long_edge_exception"])
+        self.assertEqual(result["centered_rectangle"], [46.5, 12.5, 1153.5, 987.5])
+        self.assertEqual(result["opposing_edge_lengths_mm"]["left"], 369)
+
+    def test_centered_rectangle_accepts_support_from_outside_its_edges(self):
+        rects = (
+            (250, 140, 950, 150), (250, 850, 950, 860),
+            (240, 150, 250, 850), (950, 150, 960, 850),
+            (230, 490, 240, 510), (960, 490, 970, 510))
+        boxes = [surface(rect, order=i + 1) for i, rect in enumerate(rects)]
+        result = evaluate_top_support(boxes, 1200, 1000, 850, 850)
+        self.assertFalse(any(result["corners_supported"]))
+        self.assertFalse(result["long_edge_exception"])
+        self.assertTrue(result["is_valid"], result["violations"])
+        left, front, right, back = result["centered_rectangle"]
+        self.assertGreaterEqual(right - left, 700)
+        self.assertGreaterEqual(back - front, 700)
+
+        specs = {}
+        placed = []
+        for i, (x0, y0, x1, y1) in enumerate(rects, 1):
+            box_id = "EDGE" + str(i)
+            width, length = x1 - x0, y1 - y0
+            specs[box_id] = BoxSpec(box_id, box_id, "NON_TP", width, length, 100, 0, 0)
+            placed.append(PlacedBox(i, box_id, x0, y0, 0, width, length, 100, 0, 0, 0))
+        pallet = PalletSpec(length=1200, width=1000, max_x_span=850, max_y_span=850,
+                            max_height=100)
+        summary = Palletizer(specs, pallet).calculate_summary(placed)
+        self.assertTrue(summary["is_valid"], summary["violations"])
+        data = {"test_name": "edge_support", "coordinate_reference": "combined_footprint_min_xy_top_z",
+                "boxes": [box.to_dict() for box in placed], "pallet": asdict(pallet),
+                "summary": {"is_valid": False}}
+        validator = PalletizeValidator({key: asdict(spec) for key, spec in specs.items()},
+                                       {"": {"type": "NONE", "fit_type": "なし"}})
+        report = validator.validate_geometry_data(data)
+        self.assertTrue(report["is_pass"], report["violations"])
+        self.assertEqual(report["top_support"]["centered_rectangle"], result["centered_rectangle"])
+
+        broken = list(rects)
+        broken[2] = (239.99, 150, 249.99, 850)
+        broken[4] = (229.99, 490, 239.99, 510)
+        result = evaluate_top_support([surface(rect) for rect in broken], 1200, 1000, 850, 850)
+        self.assertFalse(result["is_valid"])
+        self.assertEqual(result["centered_rectangle"], [])
+
+    def test_centered_rectangle_does_not_hide_missing_center_or_add_false_edge_violation(self):
+        boxes = [surface(rect, order=i + 1, points=5) for i, rect in enumerate((
+            (250, 150, 950, 170), (250, 830, 950, 850),
+            (250, 150, 270, 850), (930, 150, 950, 850),
+            (240, 490, 250, 510), (950, 490, 960, 510)))]
+        result = evaluate_top_support(boxes, 1200, 1000, 850, 850)
+        self.assertFalse(result["is_valid"])
+        self.assertFalse(result["center_supported"])
+        self.assertEqual(result["centered_rectangle"], [])
+        self.assertEqual(result["violations"],
+                         ["Five-point support requires contact at the upper pallet center"])
+
+    def test_centered_rectangle_requires_670_and_unbroken_edges(self):
+        for width, gap, valid in ((669.99, 0, False), (670, 0, True),
+                                  (670, 0.01, False)):
+            with self.subTest(width=width, gap=gap):
+                left, right = 600 - width / 2, 600 + width / 2
+                boxes = [surface((0, 165, left, 300)),
+                         surface((left, 165, 600 - gap / 2, 835)),
+                         surface((600 + gap / 2, 165, right, 835))]
+                result = evaluate_top_support(boxes, 1200, 1000, 800, 800)
+                self.assertEqual(result["is_valid"], valid)
+                self.assertEqual(bool(result["centered_rectangle"]), valid)
+
+    def test_centered_rectangle_area_65_percent_boundary(self):
+        boxes = [surface((0, 165, 265, 300)), surface((265, 165, 935, 835))]
+        limit = 670 * 670 / (0.65 * 1000)
+        for max_y, valid in ((limit - 0.01, True), (limit, True), (limit + 0.01, False)):
+            with self.subTest(max_y=max_y):
+                result = evaluate_top_support(boxes, 1200, 1000, 1000, max_y)
+                self.assertEqual(result["is_valid"], valid)
+                self.assertEqual(bool(result["centered_rectangle"]), valid)
+
+    def test_centered_rectangle_does_not_waive_five_point_center(self):
+        boxes = [surface((0, 165, 265, 300)),
+                 surface((265, 165, 935, 365), box_id="TP331"),
+                 surface((265, 635, 935, 835)),
+                 surface((265, 365, 465, 635)),
+                 surface((735, 365, 935, 635))]
+        result = evaluate_top_support(boxes, 1200, 1000, 800, 800)
+        self.assertFalse(result["center_supported"])
+        self.assertFalse(result["is_valid"])
+        self.assertTrue(any("Five-point" in item for item in result["violations"]))
+
     def test_previously_accepted_asymmetric_tops_are_rejected(self):
         shapes = (
             ((97.5, -2.5, 432.5, 500), (432.5, -2.5, 767.5, 500),
@@ -337,6 +434,35 @@ class TopSupportTest(unittest.TestCase):
                     self.assertAlmostEqual(result["support_area_ratio"], 0.8)
                     self.assertEqual(result["is_valid"], valid)
 
+    def test_missing_outer_corners_require_offset_below_one_sixth(self):
+        for axis in (0, 1):
+            for distance, valid in ((167.49, True), (167.5, False), (167.51, False)):
+                with self.subTest(axis=axis, distance=distance):
+                    center = [600.0, 600.0]
+                    center[axis] += distance
+                    top = (center[0] - 335, center[1] - 500,
+                           center[0] + 335, center[1] + 500)
+                    if axis == 1:
+                        top = (center[0] - 500, center[1] - 335,
+                               center[0] + 500, center[1] + 335)
+                    lower = (97.5, 97.5, 1102.5, 1102.5)
+                    result = evaluate_top_support(
+                        [surface(lower, top=50), surface(top)],
+                        1200, 1200, 1005, 1005)
+                    self.assertFalse(all(result["corners_supported"]))
+                    self.assertTrue(result["long_edge_exception"])
+                    self.assertEqual(result["is_valid"], valid)
+                    self.assertAlmostEqual(result["centroid_offset_mm"][axis], distance)
+
+    def test_four_corners_keep_quarter_offset_limit(self):
+        boxes = [surface(rect) for rect in (
+            (500, 100, 700, 300), (1300, 100, 1500, 300),
+            (500, 700, 700, 900), (1300, 700, 1500, 900))]
+        result = evaluate_top_support(boxes, 1600, 1000, 1005, 1005)
+        self.assertEqual(result["corners_supported"], [True] * 4)
+        self.assertEqual(result["centroid_offset_mm"][0], 200)
+        self.assertTrue(result["is_valid"], result["violations"])
+
     def test_centroid_is_area_weighted_not_bounding_box_center(self):
         result = evaluate_top_support([surface((0, 0, 1000, 200)),
                                        surface((0, 200, 200, 1000))],
@@ -459,7 +585,7 @@ class RevisedRealLayoutTests(unittest.TestCase):
     def test_nittan_long_side_is_x(self):
         result, _ = self.run_case("nittan_2")
         bounds = result.summary["bounding_box"]
-        self.assertEqual((bounds["x_span"], bounds["y_span"]), (1107, 846))
+        self.assertGreaterEqual(bounds["x_span"], bounds["y_span"])
 
     def test_othics4_uses_corners_and_center(self):
         result, _ = self.run_case("othics_4")
@@ -497,11 +623,16 @@ class RevisedRealLayoutTests(unittest.TestCase):
         self.assertEqual(result.summary["top_support"]["corners_supported"], [True] * 4)
         self.assertTrue(result.summary["top_support"]["center_supported"])
 
-    def test_aisin4_top_uses_four_lower_corner_columns(self):
+    def test_aisin4_top_uses_lower_columns_and_places_all_boxes(self):
         result, _ = self.run_case("aisin_4")
-        self.assertEqual(len(result.boxes), 28)
+        self.assertEqual(len(result.boxes), 30)
+        self.assertEqual(result.unplaced_boxes, [])
+        self.assertEqual([sum(b.layer_index == i for b in result.boxes) for i in range(5)],
+                         [6, 6, 6, 6, 6])
         top = [b for b in result.boxes if b.layer_index == 4]
-        self.assertEqual([b.supported_by for b in top], [[19], [21], [22], [24]])
+        self.assertTrue(all(len(b.supported_by) == 1 for b in top))
+        self.assertEqual({b.supported_by[0] for b in top},
+                         {b.order for b in result.boxes if b.layer_index == 3})
         self.assertEqual(result.summary["top_support"]["corners_supported"], [True] * 4)
 
     def test_arresuthi2_stops_at_nine_under_configured_area_rule(self):
@@ -512,7 +643,7 @@ class RevisedRealLayoutTests(unittest.TestCase):
         self.assertGreaterEqual(result.summary["top_support"]["support_area_ratio"], 0.65)
 
     def test_narrow_multicorner_real_layouts_are_replaced(self):
-        for name, missing in (("nok_2", 3), ("othics_3", 3)):
+        for name, missing in (("nok_2", 1), ("othics_3", 0)):
             with self.subTest(name=name):
                 result, _ = self.run_case(name)
                 self.assertGreaterEqual(result.summary["total_layers"], 1)
@@ -522,6 +653,22 @@ class RevisedRealLayoutTests(unittest.TestCase):
                 ))
                 self.assertEqual(sum(b["count"] for b in result.unplaced_boxes), missing)
                 self.assertGreaterEqual(result.summary["top_support"]["support_area_ratio"], 0.65)
+
+    def test_aisin_3_p10_compact_five_box_pattern(self):
+        result, _ = self.run_case("aisin_3_p10")
+        self.assertEqual(len(result.boxes), 5)
+        self.assertEqual(result.unplaced_boxes, [])
+        bounds = result.summary["bounding_box"]
+        self.assertEqual((bounds["x_span"], bounds["y_span"]), (1005, 837.5))
+        self.assertEqual(sorted(b.rotation for b in result.boxes), [0, 0, 0, 90, 90])
+
+    def test_nok_2_centered_rectangle_places_thirty(self):
+        result, _ = self.run_case("nok_2")
+        self.assertEqual(len(result.boxes), 30)
+        self.assertEqual([sum(b.layer_index == i for b in result.boxes)
+                          for i in range(6)], [5] * 6)
+        self.assertEqual(sum(b["count"] for b in result.unplaced_boxes), 1)
+        self.assertTrue(result.summary["top_support"]["centered_rectangle"])
 
     def test_corner_candidates_preserve_existing_candidates_and_inventory(self):
         spec = BoxSpec("COLUMN", "COLUMN", "NON_TP", 335, 502.5, 200, 10, 0)

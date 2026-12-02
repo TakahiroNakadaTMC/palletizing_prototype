@@ -2,7 +2,7 @@ import json
 import unittest
 from dataclasses import asdict, replace
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 from unittest.mock import patch
 
 from algorithm_programmer.models import BoxSpec, PalletSpec, PlacedBox
@@ -11,8 +11,286 @@ from algorithm_programmer.palletizer import (
 )
 from box_research.catalog_store import load_catalog
 from box_research.skid_catalog import resolve_skid_case
-from algorithm_programmer.cli import resolve_pallet_spec
+from algorithm_programmer.cli import resolve_box_specs, resolve_pallet_spec
 from supervisor.validate import PalletizeValidator
+
+
+class IntermediateLayerHeightTests(unittest.TestCase):
+    def test_intermediate_height_spread_boundary_and_last_layer_exception(self) -> None:
+        pallet = PalletSpec(length=1000, width=1000, max_x_span=1000,
+                            max_y_span=1000, max_height=500)
+        lids = {"": {"type": "NONE", "fit_type": "なし"}}
+        for spread, has_upper, violation in ((9.99, True, False), (10, True, False),
+                                             (10.01, True, True), (30, False, False)):
+            with self.subTest(spread=spread, has_upper=has_upper):
+                low = BoxSpec("LOW", "LOW", "TP", 500, 1000, 100, 0, 0)
+                high = replace(low, id="HIGH", height=100 + spread)
+                specs = {low.id: low, high.id: high}
+                boxes = [
+                    PlacedBox(1, low.id, 0, 0, 0, 500, 1000, 100, 0, 0, 0, layer_index=0),
+                    PlacedBox(2, high.id, 500, 0, 0, 500, 1000, 100 + spread, 0, 0, 0,
+                              layer_index=0),
+                ]
+                if has_upper:
+                    boxes.append(PlacedBox(3, low.id, 0, 0, 100, 500, 1000, 100, 0, 0, 0,
+                                           layer_index=1, supported_by=[1]))
+                engine = Palletizer(specs, pallet)
+                engine_violations = engine.calculate_summary(boxes)["violations"]
+                data = {"test_name": "layer_spread",
+                        "coordinate_reference": "combined_footprint_min_xy_top_z",
+                        "pallet": asdict(pallet), "boxes": [box.to_dict() for box in boxes]}
+                report = PalletizeValidator(
+                    {key: asdict(value) for key, value in specs.items()}, lids
+                ).validate_geometry_data(data)
+                for violations in (engine_violations, report["violations"]):
+                    self.assertEqual(any("途中段の上面高さ差" in text for text in violations),
+                                     violation, violations)
+
+    def test_multiple_supports_use_highest_support_layer(self) -> None:
+        pallet = PalletSpec(length=1000, width=1000, max_x_span=1000,
+                            max_y_span=1000, max_height=500)
+        tall = BoxSpec("TALL", "TALL", "TP", 500, 1000, 200, 0, 0)
+        short = replace(tall, id="SHORT", height=100)
+        wide = replace(short, id="WIDE", width=1000)
+        specs = {box.id: box for box in (tall, short, wide)}
+        boxes = [
+            PlacedBox(1, tall.id, 0, 0, 0, 500, 1000, 200, 0, 0, 0, layer_index=0),
+            PlacedBox(2, short.id, 500, 0, 0, 500, 1000, 100, 0, 0, 0, layer_index=0),
+            PlacedBox(3, short.id, 500, 0, 100, 500, 1000, 100, 0, 0, 0,
+                      layer_index=1, supported_by=[2]),
+            PlacedBox(4, wide.id, 0, 0, 200, 1000, 1000, 100, 0, 0, 0,
+                      layer_index=2, supported_by=[1, 3]),
+        ]
+        data = {"test_name": "multiple_supports", "input_mode": "part_number",
+                "coordinate_reference": "combined_footprint_min_xy_top_z",
+                "pallet": asdict(pallet), "boxes": [box.to_dict() for box in boxes]}
+        validator = PalletizeValidator(
+            {key: asdict(value) for key, value in specs.items()},
+            {"": {"type": "NONE", "fit_type": "なし"}},
+        )
+        violations = validator.validate_geometry_data(data)["violations"]
+        self.assertTrue(any("途中段の上面高さ差" in text for text in violations), violations)
+        self.assertFalse(any("段番号" in text for text in violations), violations)
+        data["boxes"][3]["layer_index"] = 1
+        violations = validator.validate_geometry_data(data)["violations"]
+        self.assertTrue(any("段番号" in text for text in violations), violations)
+
+
+class MixedFittingDepthTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        catalog, _ = load_catalog(Path(__file__).resolve().parents[1])
+        cls.models = catalog["models"]
+        cls.lids = catalog["lids"]
+        cls.lid_id = "サンボックス330フタ"
+
+    def test_single_layer_mixed_height_independent_of_input_order(self) -> None:
+        rows = [{"box_id": "TP342", "lid_id": lid, "count": count}
+                for lid, count in (("TP34蓋(IC)", 4), ("無蓋", 2))]
+        pallet = PalletSpec(length=1200, width=1000, height=130,
+                            max_x_span=1173, max_y_span=1005, max_height=210)
+        for inputs in (rows, list(reversed(rows))):
+            with self.subTest(first_lid=inputs[0]["lid_id"]):
+                specs, resolved = resolve_box_specs(inputs, self.models, self.lids)
+                result = Palletizer(specs, pallet).run("mixed_first_layer", resolved)
+                self.assertEqual(len(result.boxes), 6)
+                self.assertEqual(result.unplaced_boxes, [])
+                self.assertTrue(result.summary["is_valid"], result.summary["violations"])
+                report = PalletizeValidator(self.models, self.lids).validate_geometry_data(result.to_dict())
+                self.assertTrue(report["is_pass"], report["violations"])
+
+    def test_mixed_first_layer_continues_only_within_height_limit(self) -> None:
+        lid_id = "TP34蓋(IC)"
+        for thickness, expected in ((10, 10), (10.01, 6)):
+            with self.subTest(thickness=thickness):
+                lids = dict(self.lids)
+                lids[lid_id] = dict(lids[lid_id], thickness=thickness)
+                rows = [{"box_id": "TP342", "lid_id": lid, "count": count}
+                        for lid, count in ((lid_id, 8), ("無蓋", 2))]
+                specs, rows = resolve_box_specs(rows, self.models, lids)
+                high, low = specs[("TP342", lid_id)], specs[("TP342", "無蓋")]
+                pallet = PalletSpec(length=1200, width=1000, height=130,
+                                    max_x_span=1173, max_y_span=1005, max_height=420)
+                engine = Palletizer(specs, pallet)
+                pool = [high] * 8 + [low] * 2
+                envelope = engine._determine_mixed_envelope(pool)
+                first = None
+                for boxes, _ in engine._mixed_layer_candidates(
+                        [high] * 4 + [low] * 2, 0, 0, [], envelope):
+                    if len(boxes) == 6:
+                        rearranged = engine._prioritize_mixed_base_corners(boxes)
+                        if rearranged and engine._top_support(rearranged, centered=True)["is_valid"]:
+                            first = rearranged
+                            break
+                self.assertIsNotNone(first)
+                placed, unplaced = engine._palletize_mixed_layout(pool, envelope, first)
+                self.assertEqual(len(placed), expected)
+                with patch.object(engine, "palletize_mixed", return_value=(placed, unplaced)):
+                    result = engine.run("mixed_first_layer_boundary", rows)
+                report = PalletizeValidator(self.models, lids).validate_geometry_data(result.to_dict())
+                self.assertTrue(report["is_pass"], report["violations"])
+                self.assertEqual(max(box.layer_index for box in result.boxes),
+                                 1 if thickness == 10 else 0)
+
+    def run_with_first_layer(self, lower_id: str, upper_id: str,
+                             max_height: float = 1200.0,
+                             upper_depth: Optional[float] = None):
+        models = dict(self.models)
+        if upper_depth is not None:
+            models[upper_id] = dict(models[upper_id], fitting_depth=upper_depth)
+        rows = [
+            {"box_id": lower_id, "count": 9, "lid_id": self.lid_id},
+            {"box_id": upper_id, "count": 9, "lid_id": self.lid_id},
+        ]
+        specs, rows = resolve_box_specs(rows, models, self.lids)
+        engine = Palletizer(specs, PalletSpec(max_height=max_height))
+        lower = specs[(lower_id, self.lid_id)]
+        upper = specs[(upper_id, self.lid_id)]
+        pool = [lower] * 9 + [upper] * 9
+        envelope = engine._determine_mixed_envelope(pool)
+        first_layer, remaining = engine._pack_mixed_layer([lower] * 9, 0.0, 0, [], envelope)
+        self.assertEqual(len(first_layer), 9)
+        self.assertEqual(remaining, [])
+        placed, unplaced = engine._palletize_mixed_layout(pool, envelope, first_layer)
+        with patch.object(engine, "palletize_mixed", return_value=(placed, unplaced)):
+            result = engine.run("mixed_fitting_depth", rows)
+        report = PalletizeValidator(models, self.lids).validate_geometry_data(result.to_dict())
+        self.assertTrue(report["is_pass"], report["violations"])
+        return result
+
+    def test_candidate_uses_upper_depth_in_both_orders_and_same_depth(self) -> None:
+        for lower, upper, depth in (("TP331", "SP3315", None),
+                                    ("SP3315", "TP331", None),
+                                    ("TP331", "SP3315", 9),
+                                    ("TP331", "SP3315", 11),
+                                    ("TP331", "SP3315", 10)):
+            with self.subTest(lower=lower, upper=upper, upper_depth=depth):
+                result = self.run_with_first_layer(lower, upper, upper_depth=depth)
+                self.assertEqual(result.unplaced_boxes, [])
+                self.assertEqual(len(result.boxes), 18)
+                bottom = [box for box in result.boxes if box.layer_index == 0]
+                top = [box for box in result.boxes if box.layer_index == 1]
+                self.assertEqual((len(bottom), len(top)), (9, 9))
+                self.assertEqual({box.box_id for box in bottom}, {lower})
+                self.assertEqual({box.box_id for box in top}, {upper})
+                self.assertEqual({box.z for box in top},
+                                 {bottom[0].top_z - top[0].fitting_depth})
+                self.assertTrue(all(len(box.supported_by) == 1 for box in top))
+
+    def test_different_depth_height_limit_is_inclusive(self) -> None:
+        for limit, expected in ((274.5, 18), (274.49, 9)):
+            with self.subTest(limit=limit):
+                result = self.run_with_first_layer("TP331", "SP3315", max_height=limit)
+                self.assertEqual(len(result.boxes), expected)
+                self.assertEqual(sum(row["count"] for row in result.unplaced_boxes), 18 - expected)
+                self.assertLessEqual(max(box.top_z for box in result.boxes), limit)
+
+    def test_public_mixed_run_finds_valid_different_depth_stack(self) -> None:
+        rows = [
+            {"box_id": model, "count": 9, "lid_id": self.lid_id}
+            for model in ("TP331", "SP3315")
+        ]
+        specs, rows = resolve_box_specs(rows, self.models, self.lids)
+        result = Palletizer(specs).run("mixed_fitting_depth", rows)
+        self.assertEqual(len(result.boxes), 18)
+        self.assertEqual(result.unplaced_boxes, [])
+        report = PalletizeValidator(self.models, self.lids).validate_geometry_data(result.to_dict())
+        self.assertTrue(report["is_pass"], report["violations"])
+
+    def test_same_layer_uses_each_box_depth(self) -> None:
+        for shallow_depth, deep_extra_height in ((9, 0), (7, 0), (7, 3)):
+            with self.subTest(shallow_depth=shallow_depth, deep_extra_height=deep_extra_height):
+                models = dict(self.models)
+                models["SHALLOW_TEST"] = dict(models["SP3315"], id="SHALLOW_TEST",
+                                               fitting_depth=shallow_depth)
+                models["DEEP_TEST"] = dict(models["SP3315"], id="DEEP_TEST",
+                                            fitting_depth=10,
+                                            height=models["SP3315"]["height"] + deep_extra_height)
+                rows = [
+                    {"box_id": model, "count": count, "lid_id": self.lid_id}
+                    for model, count in (("TP331", 9), ("SHALLOW_TEST", 4), ("DEEP_TEST", 5))
+                ]
+                specs, rows = resolve_box_specs(rows, models, self.lids)
+                engine = Palletizer(specs, PalletSpec(max_height=274.5))
+                pool = [specs[(row["box_id"], self.lid_id)]
+                        for row in rows for _ in range(row["count"])]
+                envelope = engine._determine_mixed_envelope(pool)
+                first, _ = engine._pack_mixed_layer([specs[("TP331", self.lid_id)]] * 9,
+                                                    0.0, 0, [], envelope)
+                self.assertEqual(len(first), 9)
+                placed, unplaced = engine._palletize_mixed_layout(pool, envelope, first)
+                with patch.object(engine, "palletize_mixed", return_value=(placed, unplaced)):
+                    result = engine.run("mixed_depths_same_layer", rows)
+                self.assertEqual(len(result.boxes), 18)
+                self.assertEqual(result.unplaced_boxes, [])
+                for box in result.boxes:
+                    if box.layer_index == 1:
+                        self.assertEqual(box.z, 117.5 - box.fitting_depth)
+                report = PalletizeValidator(models, self.lids).validate_geometry_data(result.to_dict())
+                self.assertTrue(report["is_pass"], report["violations"])
+
+    def test_next_layer_uses_the_top_of_each_supporting_box(self) -> None:
+        models = dict(self.models)
+        models["SHALLOW_TEST"] = dict(models["SP3315"], id="SHALLOW_TEST", fitting_depth=9)
+        models["DEEP_TEST"] = dict(models["SP3315"], id="DEEP_TEST", fitting_depth=10)
+        rows = [
+            {"box_id": model, "count": count, "lid_id": self.lid_id}
+            for model, count in (("TP331", 18), ("SHALLOW_TEST", 4), ("DEEP_TEST", 5))
+        ]
+        specs, rows = resolve_box_specs(rows, models, self.lids)
+        def balance(boxes):
+            return (sum(box.box_id in ("SHALLOW_TEST", "DEEP_TEST") for box in boxes),
+                    len(boxes))
+
+        engine = Palletizer(specs, PalletSpec(max_height=500), placement_balance_score=balance)
+        lower = specs[("TP331", self.lid_id)]
+        pool = ([lower] * 18 + [specs[("SHALLOW_TEST", self.lid_id)]] * 4
+                + [specs[("DEEP_TEST", self.lid_id)]] * 5)
+        envelope = engine._determine_mixed_envelope(pool)
+        first, _ = engine._pack_mixed_layer([lower] * 9, 0.0, 0, [], envelope)
+        placed, unplaced = engine._palletize_mixed_layout(pool, envelope, first)
+        self.assertEqual(len(placed), 27)
+        self.assertEqual(unplaced, [])
+        with patch.object(engine, "palletize_mixed", return_value=(placed, [])):
+            result = engine.run("mixed_depths_three_layers", rows)
+        self.assertEqual(len(result.boxes), 27)
+        for box in result.boxes:
+            if box.layer_index == 2:
+                self.assertEqual(len(box.supported_by), 1)
+                support = result.boxes[box.supported_by[0] - 1]
+                self.assertEqual(box.z, support.top_z - box.fitting_depth)
+        report = PalletizeValidator(models, self.lids).validate_geometry_data(result.to_dict())
+        self.assertTrue(report["is_pass"], report["violations"])
+
+    def test_multiple_depths_compete_using_existing_balance_score(self) -> None:
+        models = dict(self.models)
+        models["SP3315_TEST"] = dict(models["SP3315"], id="SP3315_TEST", fitting_depth=10)
+        rows = [
+            {"box_id": model, "count": count, "lid_id": self.lid_id}
+            for model, count in (("TP331", 9), ("SP3315_TEST", 18), ("SP3315", 9))
+        ]
+        specs, rows = resolve_box_specs(rows, models, self.lids)
+
+        def balance(boxes):
+            rates = tuple(sum(box.box_id == row["box_id"] for box in boxes) / row["count"]
+                          for row in rows)
+            return tuple(sorted(rates)) + rates
+
+        engine = Palletizer(specs, PalletSpec(max_height=274.5), placement_balance_score=balance)
+        lower = specs[("TP331", self.lid_id)]
+        pool = [specs[(row["box_id"], self.lid_id)]
+                for row in rows for _ in range(row["count"])]
+        envelope = engine._determine_mixed_envelope(pool)
+        first_layer, _ = engine._pack_mixed_layer([lower] * 9, 0.0, 0, [], envelope)
+        self.assertEqual(len(first_layer), 9)
+        placed, unplaced = engine._palletize_mixed_layout(pool, envelope, first_layer)
+        with patch.object(engine, "palletize_mixed", return_value=(placed, unplaced)):
+            result = engine.run("mixed_depth_balance", rows)
+        self.assertEqual([box.box_id for box in result.boxes].count("SP3315"), 3)
+        self.assertEqual([box.box_id for box in result.boxes].count("SP3315_TEST"), 6)
+        self.assertEqual(sum(row["count"] for row in result.unplaced_boxes), 18)
+        report = PalletizeValidator(models, self.lids).validate_geometry_data(result.to_dict())
+        self.assertTrue(report["is_pass"], report["violations"])
 
 
 class SingleLayerPatternTests(unittest.TestCase):

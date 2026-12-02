@@ -181,6 +181,60 @@ class CatalogCalculationTests(unittest.TestCase):
             for order in box["supported_by"]:
                 self.assertEqual(box["box_model_id"], result["boxes"][order - 1]["box_model_id"])
 
+    def test_different_depth_models_preserve_part_quantities_and_lids(self):
+        data, case = self.synthetic()
+        lid_id = "サンボックス330フタ"
+        data["models"] = {model: copy.deepcopy(self.catalog["models"][model])
+                          for model in ("TP331", "SP3315")}
+        data["lids"] = copy.deepcopy(self.catalog["lids"])
+        data["parts"]["C"] = dict(data["parts"]["B"], id="C", box_name="現場C")
+        for part_id, model in (("A", "TP331"), ("B", "TP331"), ("C", "SP3315")):
+            data["parts"][part_id].update(box_model_id=model, lid_id=lid_id)
+        data["skids"]["SYNTHETIC"]["part_numbers"] = ["A", "B", "C"]
+        data["skids"]["SYNTHETIC"]["pallet"].update(
+            max_x_span=1360, max_y_span=1100, max_height=274.5)
+        case["box_list"] = [dict(part_number=part, count=count)
+                            for part, count in (("A", 4), ("B", 5), ("C", 9))]
+        result = self.calculate(case, data)
+        self.assertEqual(result["algorithm_mode"], "mixed")
+        self.assertEqual(result["placed_boxes_count"], 18)
+        self.assertEqual(result["unplaced_boxes_count"], 0)
+        self.assert_quantities(result, case, data)
+        self.assertTrue(self.independently_validate(result, data)["is_pass"])
+
+    def test_aisin4_keeps_different_heights_only_on_last_layer(self):
+        case = self.catalog["cases"]["test_cases"]["aisin_4"]
+        result = self.calculate(case)
+        self.assert_quantities(result, case)
+        self.assertEqual(result["placed_boxes_count"], 30)
+        self.assertEqual(result["unplaced_boxes_count"], 0)
+        layers = {}
+        for box in result["boxes"]:
+            layers.setdefault(box["layer_index"], []).append(box["position"]["z"])
+        self.assertEqual([len(layers[i]) for i in range(5)], [6] * 5)
+        for index in range(4):
+            self.assertLessEqual(max(layers[index]) - min(layers[index]), 10)
+        self.assertEqual(max(layers[4]) - min(layers[4]), 15)
+        report = self.independently_validate(result)
+        self.assertTrue(report["is_pass"], report["violations"])
+
+    def test_single_layer_mixes_different_heights_with_valid_top_support(self):
+        data = copy.deepcopy(self.catalog)
+        case = copy.deepcopy(data["cases"]["test_cases"]["aisin_4"])
+        case["name"] = "single_layer_mixed_height"
+        case["box_list"] = [dict(part_number=row["part_number"], count=2)
+                            for row in case["box_list"]]
+        data["skids"][case["skid_id"]]["pallet"]["max_height"] = 210
+        result = self.calculate(case, data)
+        self.assert_quantities(result, case, data)
+        self.assertEqual(result["placed_boxes_count"], 6)
+        self.assertEqual(result["unplaced_boxes_count"], 0)
+        self.assertEqual({box["layer_index"] for box in result["boxes"]}, {0})
+        heights = [box["position"]["z"] for box in result["boxes"]]
+        self.assertEqual(max(heights) - min(heights), 15)
+        report = self.independently_validate(result, data)
+        self.assertTrue(report["is_pass"], report["violations"])
+
     def test_same_model_with_different_lids_is_mixed_and_keeps_fixed_lids(self):
         data, case = self.synthetic()
         data["lids"]["薄蓋"] = dict(id="薄蓋", type="OTHER", fit_type="内嵌め",
@@ -352,7 +406,7 @@ class CatalogCalculationTests(unittest.TestCase):
 
     def test_batch_exit_code_distinguishes_unplaced_from_constraint_fail(self):
         data = copy.deepcopy(self.catalog)
-        case = self.catalog["cases"]["test_cases"]["othics_6"]
+        case = self.catalog["cases"]["test_cases"]["aisin_5_m20"]
         data["cases"] = dict(test_cases={"one": case}, approval_state={"one": True})
         result = self.calculate(case)
         self.assertGreater(result["unplaced_boxes_count"], 0)

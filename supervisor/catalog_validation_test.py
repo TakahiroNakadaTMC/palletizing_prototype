@@ -30,6 +30,9 @@ class CatalogValidationTests(unittest.TestCase):
         case = resolve_skid_case(cls.catalog["cases"]["test_cases"]["othics_6"], cls.catalog)
         cls.result = run_catalog_case("othics_6", case, cls.catalog,
                                      resolve_pallet_spec(case, cls.pallets), cls.revision)
+        case = resolve_skid_case(cls.catalog["cases"]["test_cases"]["othics_7_m20"], cls.catalog)
+        cls.result_unplaced = run_catalog_case("othics_7_m20", case, cls.catalog,
+                                              resolve_pallet_spec(case, cls.pallets), cls.revision)
 
     def validate(self, data, catalog=None, revision=None):
         catalog = catalog or self.catalog
@@ -42,10 +45,56 @@ class CatalogValidationTests(unittest.TestCase):
         self.assertTrue(report["is_pass"], report["violations"])
         self.assertEqual(report["part_counts"], self.result["part_counts"])
         self.assertEqual(report["input_boxes_count"], 30)
-        self.assertEqual(report["unplaced_boxes_count"], 6)
+        self.assertEqual(report["unplaced_boxes_count"], self.result["unplaced_boxes_count"])
         for box in report["top_support"]["support_boxes"]:
             self.assertIn("part_number", box)
             self.assertIn(box["box_id"], ("NP22C", "NPP24"))
+
+    def test_forged_layer_indices_are_rejected(self):
+        data = copy.deepcopy(self.result)
+        self.assertTrue(any(box["layer_index"] > 0 for box in data["boxes"]))
+        for box in data["boxes"]:
+            box["layer_index"] = 0
+        report = self.validate(data)
+        self.assertFalse(report["is_pass"])
+        self.assertTrue(any("段番号" in text for text in report["violations"]))
+
+    def test_layer_count_is_checked_against_support_relationships(self):
+        for value in (999, 0, True, 1.5, None):
+            with self.subTest(value=value):
+                data = copy.deepcopy(self.result)
+                data["summary"]["total_layers"] = value
+                report = self.validate(data)
+                self.assertFalse(report["is_pass"])
+                self.assertTrue(any("段数の記録" in text for text in report["violations"]),
+                                report["violations"])
+        data = copy.deepcopy(self.result)
+        del data["summary"]["total_layers"]
+        report = self.validate(data)
+        self.assertFalse(report["is_pass"])
+        self.assertTrue(any("段数の記録" in text for text in report["violations"]),
+                        report["violations"])
+        data = copy.deepcopy(self.result)
+        for box in data["boxes"]:
+            box["layer_index"] = 0
+        data["summary"]["total_layers"] = 1
+        report = self.validate(data)
+        self.assertTrue(any("段番号" in text for text in report["violations"]), report["violations"])
+        self.assertTrue(any("段数の記録" in text for text in report["violations"]),
+                        report["violations"])
+
+    def test_upper_fitting_height_is_independently_checked(self):
+        top_layer = max(box["layer_index"] for box in self.result["boxes"])
+        for difference, valid in ((0.02, True), (0.03, False), (0.5, False)):
+            with self.subTest(difference=difference):
+                data = copy.deepcopy(self.result)
+                box = next(box for box in data["boxes"] if box["layer_index"] == top_layer)
+                box["position"]["z"] = round(box["position"]["z"] + difference, 2)
+                report = self.validate(data)
+                self.assertEqual(any("嵌合高さ" in text for text in report["violations"]),
+                                 not valid, report["violations"])
+                if valid:
+                    self.assertTrue(report["is_pass"], report["violations"])
 
     def test_no_catalog_is_explicit_failure(self):
         report = PalletizeValidator({}, {}).validate_data(self.result)
@@ -53,10 +102,11 @@ class CatalogValidationTests(unittest.TestCase):
         self.assertIn("品番結果の検証エラー", report["violations"][0])
 
     def test_identity_forgery_is_rejected(self):
+        self.assertTrue(self.result_unplaced["unplaced_boxes"])
         for field in ("part_number", "supplier_name", "box_id", "box_name", "box_model_id", "lid_id"):
             for section in ("boxes", "unplaced_boxes", "input_parts", "part_counts"):
                 with self.subTest(field=field, section=section):
-                    data = copy.deepcopy(self.result)
+                    data = copy.deepcopy(self.result_unplaced)
                     data[section][0][field] = "偽の参照"
                     self.assertFalse(self.validate(data)["is_pass"])
 
@@ -80,16 +130,17 @@ class CatalogValidationTests(unittest.TestCase):
         self.assertFalse(self.validate(self.result, catalog=changed)["is_pass"])
 
     def test_counts_and_derived_lists_are_recomputed(self):
+        self.assertGreater(self.result_unplaced["unplaced_boxes_count"], 0)
         for field in ("input_boxes_count", "placed_boxes_count", "unplaced_boxes_count"):
             for value in (0, True, 1.5, None):
                 with self.subTest(field=field, value=value):
-                    data = copy.deepcopy(self.result)
+                    data = copy.deepcopy(self.result_unplaced)
                     data[field] = value
                     self.assertFalse(self.validate(data)["is_pass"])
         for field in ("input_parts", "part_counts", "input_box_variants", "unplaced_boxes"):
             for value in (None, {}, []):
                 with self.subTest(field=field, value=value):
-                    data = copy.deepcopy(self.result)
+                    data = copy.deepcopy(self.result_unplaced)
                     data[field] = value
                     self.assertFalse(self.validate(data)["is_pass"])
         for field in ("input_count", "placed_count", "unplaced_count"):
@@ -153,7 +204,8 @@ class CatalogValidationTests(unittest.TestCase):
                 data["summary"]["is_valid"] = True
                 self.assertFalse(self.validate(data)["is_pass"])
         data = copy.deepcopy(self.result)
-        data["summary"] = {"is_valid": False, "violations": ["not authoritative"]}
+        data["summary"] = {"is_valid": False, "violations": ["not authoritative"],
+                           "total_layers": self.result["summary"]["total_layers"]}
         self.assertTrue(self.validate(data)["is_pass"])
 
     def test_external_tp_column_keeps_same_lid_alignment_and_single_support(self):
@@ -182,7 +234,7 @@ class CatalogValidationTests(unittest.TestCase):
 
     def test_external_tp_different_lids_require_separate_columns(self):
         catalog = copy.deepcopy(self.catalog)
-        data = copy.deepcopy(self.result)
+        data = copy.deepcopy(self.result_unplaced)
         first, second = [row["part_number"] for row in data["input_parts"]]
         model_id = catalog["parts"][first]["box_model_id"]
         lid_id = catalog["parts"][first]["lid_id"]

@@ -4,12 +4,12 @@ import os
 import tempfile
 import unittest
 from collections import Counter
-from dataclasses import replace
+from dataclasses import asdict, replace
 from pathlib import Path
 from unittest.mock import patch
 
 from algorithm_programmer.cli import resolve_box_specs
-from algorithm_programmer.models import BoxSpec, PalletSpec
+from algorithm_programmer.models import BoxSpec, PalletSpec, PlacedBox
 from algorithm_programmer.palletizer import Palletizer
 from box_research.catalog_store import load_catalog
 from supervisor.validate import (
@@ -79,6 +79,90 @@ class PalletCaseBuilderMixin:
             data["pallet"] = pallet_data
 
         return self.validator._validate_geometry(data)
+
+class CenteredSupportValidationTests(PalletCaseBuilderMixin, unittest.TestCase):
+    def test_centered_support_rectangle_is_recomputed_from_boxes(self):
+        boxes = []
+        positions = ((46.5, 12.5, 0), (415.5, 12.5, 0), (784.5, 12.5, 0),
+                     (-6, 618.5, 90), (600, 618.5, 90))
+        for index, (x, y, rotation) in enumerate(positions, 1):
+            box = self.build_box({"box_id": "サンボックス#22G", "x": x, "y": y,
+                                  "rotation": rotation, "order": index,
+                                  "lid_id": "サンボックス#22Bフタ"})
+            box["position"]["z"] = box["dimensions"]["height"]
+            box["layer_index"] = 0
+            box["supported_by"] = []
+            boxes.append(box)
+        data = {"test_name": "centered_support",
+                "coordinate_reference": "combined_footprint_min_xy_top_z",
+                "pallet": {"length": 1200, "width": 1000, "height": 130,
+                           "max_x_span": 1212, "max_y_span": 975, "max_height": 777},
+                "boxes": boxes, "summary": {"is_valid": False}}
+        report = self.validator.validate_geometry_data(data)
+        self.assertTrue(report["is_pass"], report["violations"])
+        self.assertEqual(report["top_support"]["centered_rectangle"],
+                         [46.5, 12.5, 1153.5, 987.5])
+        self.assertTrue(report["warnings"])
+
+    def test_missing_corner_centroid_boundary_is_recomputed_from_boxes(self):
+        lower = BoxSpec("LOWER", "LOWER", "TP", 1005, 1005, 50, 0, 0)
+        for axis in (0, 1):
+            for offset, valid in ((167.49, True), (167.5, False), (167.51, False)):
+                with self.subTest(axis=axis, offset=offset):
+                    width, length = (670, 1000) if axis == 0 else (1000, 670)
+                    upper = BoxSpec("UPPER", "UPPER", "TP", width, length, 50, 0, 0)
+                    center = [600.0, 600.0]
+                    center[axis] += offset
+                    boxes = [
+                        PlacedBox(1, lower.id, 97.5, 97.5, 0, 1005, 1005, 50, 0, 0, 0),
+                        PlacedBox(2, upper.id, center[0] - width / 2, center[1] - length / 2,
+                                  50, width, length, 50, 0, 0, 0),
+                    ]
+                    data = {
+                        "coordinate_reference": "combined_footprint_min_xy_top_z",
+                        "pallet": {"length": 1200, "width": 1200, "height": 130,
+                                   "max_x_span": 1005, "max_y_span": 1005, "max_height": 100},
+                        "boxes": [box.to_dict() for box in boxes],
+                        "summary": {"is_valid": not valid},
+                    }
+                    validator = PalletizeValidator(
+                        {lower.id: asdict(lower), upper.id: asdict(upper)},
+                        {"": {"type": "NONE", "fit_type": "なし"}},
+                    )
+                    report = validator.validate_geometry_data(data)
+                    # The synthetic stack isolates upper-pallet support, not all stacking rules.
+                    support = report["top_support"]
+                    self.assertFalse(all(support["corners_supported"]))
+                    self.assertAlmostEqual(support["centroid_offset_mm"][axis], offset)
+                    self.assertEqual(support["is_valid"], valid)
+                    self.assertEqual(any("one-sixth" in v for v in report["violations"]), not valid)
+
+
+class FittingHeightValidationTests(unittest.TestCase):
+    def test_multiple_supports_keep_existing_height_tolerance(self):
+        lower = BoxSpec("LOWER", "LOWER", "TP", 500, 1000, 100, 10, 0)
+        lower_short = replace(lower, id="SHORT", height=99.2)
+        upper = replace(lower, id="UPPER", width=1000)
+        specs = {box.id: asdict(box) for box in (lower, lower_short, upper)}
+        boxes = [
+            PlacedBox(1, lower.id, 0, 0, 0, 500, 1000, 100, 10, 0, 0),
+            PlacedBox(2, lower_short.id, 500, 0, 0, 500, 1000, 99.2, 10, 0, 0),
+            PlacedBox(3, upper.id, 0, 0, 90, 1000, 1000, 100, 10, 0, 0,
+                      layer_index=1, supported_by=[1, 2]),
+        ]
+        data = {"test_name": "multiple_fitting_supports",
+                "coordinate_reference": "combined_footprint_min_xy_top_z",
+                "pallet": asdict(PalletSpec(length=1000, width=1000, height=130,
+                                             max_x_span=1000, max_y_span=1000, max_height=500)),
+                "boxes": [box.to_dict() for box in boxes]}
+        validator = PalletizeValidator(specs, {"": {"type": "NONE", "fit_type": "なし"}})
+        report = validator.validate_geometry_data(data)
+        self.assertTrue(report["is_pass"], report["violations"])
+        data["boxes"][2]["position"]["z"] += 0.5
+        report = validator.validate_geometry_data(data)
+        self.assertTrue(any("嵌合高さ" in text for text in report["violations"]),
+                        report["violations"])
+
 
 class PalletDimensionValidationTests(PalletCaseBuilderMixin, unittest.TestCase):
     """新パレット6項目 (length/width/height/max_x_span/max_y_span/max_height) の検証。
@@ -156,7 +240,7 @@ class PalletBoundaryIntegrationTests(PalletCaseBuilderMixin, unittest.TestCase):
 
     def test_default_pallet_centered_small_box_fails_only_upper_support(self):
         result = self.validate_boxes(
-            [{"box_id": "TP-331", "x": 432.5, "y": 332.5}], omit_pallet=True
+            [{"box_id": "TP331", "x": 432.5, "y": 332.5}], omit_pallet=True
         )
         self.assertEqual(result["violations"], result["top_support"]["violations"])
         self.assertTrue(any("area ratio" in v for v in result["violations"]))
@@ -164,11 +248,11 @@ class PalletBoundaryIntegrationTests(PalletCaseBuilderMixin, unittest.TestCase):
 
     def test_long_side_span_boundary_is_inclusive(self):
         at_limit = self.validate_boxes(
-            [{"box_id": "TP-331", "x": 432.5, "y": 332.5}],
+            [{"box_id": "TP331", "x": 432.5, "y": 332.5}],
             extra_pallet={"max_x_span": 335.0, "max_y_span": 335.0}
         )
         over_limit = self.validate_boxes(
-            [{"box_id": "TP-331", "x": 432.5, "y": 332.5}],
+            [{"box_id": "TP331", "x": 432.5, "y": 332.5}],
             extra_pallet={"max_x_span": 334.99, "max_y_span": 334.99}
         )
         self.assertEqual(at_limit["violations"], at_limit["top_support"]["violations"])
@@ -176,11 +260,11 @@ class PalletBoundaryIntegrationTests(PalletCaseBuilderMixin, unittest.TestCase):
 
     def test_short_side_span_boundary_is_inclusive(self):
         at_limit = self.validate_boxes(
-            [{"box_id": "TP-331", "x": 432.5, "y": 332.5}],
+            [{"box_id": "TP331", "x": 432.5, "y": 332.5}],
             extra_pallet={"max_y_span": 335.0}
         )
         over_limit = self.validate_boxes(
-            [{"box_id": "TP-331", "x": 432.5, "y": 332.5}],
+            [{"box_id": "TP331", "x": 432.5, "y": 332.5}],
             extra_pallet={"max_y_span": 334.99}
         )
         self.assertEqual(at_limit["violations"], at_limit["top_support"]["violations"])
@@ -188,11 +272,11 @@ class PalletBoundaryIntegrationTests(PalletCaseBuilderMixin, unittest.TestCase):
 
     def test_max_height_boundary_is_inclusive(self):
         at_limit = self.validate_boxes(
-            [{"box_id": "TP-331", "x": 432.5, "y": 332.5}],
+            [{"box_id": "TP331", "x": 432.5, "y": 332.5}],
             extra_pallet={"max_height": 102.5}
         )
         over_limit = self.validate_boxes(
-            [{"box_id": "TP-331", "x": 432.5, "y": 332.5}],
+            [{"box_id": "TP331", "x": 432.5, "y": 332.5}],
             extra_pallet={"max_height": 102.49}
         )
         self.assertEqual(at_limit["violations"], at_limit["top_support"]["violations"])
@@ -201,12 +285,12 @@ class PalletBoundaryIntegrationTests(PalletCaseBuilderMixin, unittest.TestCase):
     def test_case_specific_max_height_is_authoritative_no_fixed_1200_cap(self):
         # 旧実装の固定1200mmキャップは廃止。ケースごとの pallet.max_height が常に権威値。
         result = self.validate_boxes(
-            [{"box_id": "TP-331", "x": 432.5, "y": 332.5, "z": 0.0}],
+            [{"box_id": "TP331", "x": 432.5, "y": 332.5, "z": 0.0}],
             extra_pallet={"max_height": 5000.0}
         )
         self.assertEqual(result["violations"], result["top_support"]["violations"])
         exceeding_default_only = self.validate_boxes(
-            [{"box_id": "TP-331", "x": 432.5, "y": 332.5, "z": 1150.0}],
+            [{"box_id": "TP331", "x": 432.5, "y": 332.5, "z": 1150.0}],
             extra_pallet={"max_height": 5000.0}
         )
         # z=1150 + height(102.5) = 1252.5 > 旧固定1200mmだが、max_height=5000なので合格
@@ -214,7 +298,7 @@ class PalletBoundaryIntegrationTests(PalletCaseBuilderMixin, unittest.TestCase):
 
     def test_no_minimum_span_small_single_box_passes(self):
         result = self.validate_boxes([{
-            "box_id": "TP-331", "x": 575.0, "y": 475.0,
+            "box_id": "TP331", "x": 575.0, "y": 475.0,
             "body_width": 50.0, "body_length": 50.0
         }])
         self.assertEqual(result["x_span"], 50.0)
@@ -246,20 +330,20 @@ class OverhangInformationalWarningTests(PalletCaseBuilderMixin, unittest.TestCas
     """
 
     def test_overhang_is_warning_not_violation(self):
-        result = self.validate_boxes([{"box_id": "TP-331", "x": -16.0, "y": 300.0}])
+        result = self.validate_boxes([{"box_id": "TP331", "x": -16.0, "y": 300.0}])
 
         self.assertFalse(any("オーバーハング" in v for v in result["violations"]))
         self.assertEqual(result["overhang_mm"], {"left": 16.0, "right": 0.0, "front": 0.0, "back": 0.0})
         self.assertTrue(any("はみ出し" in w for w in result["warnings"]))
 
     def test_fully_inside_pallet_has_zero_overhang_and_no_warning(self):
-        result = self.validate_boxes([{"box_id": "TP-331", "x": 432.5, "y": 332.5}])
+        result = self.validate_boxes([{"box_id": "TP331", "x": 432.5, "y": 332.5}])
 
         self.assertEqual(result["overhang_mm"], {"left": 0.0, "right": 0.0, "front": 0.0, "back": 0.0})
         self.assertEqual(result["warnings"], [])
 
     def test_right_and_back_overhang_are_measured_independently(self):
-        result = self.validate_boxes([{"box_id": "TP-331", "x": 900.0, "y": 700.0}])
+        result = self.validate_boxes([{"box_id": "TP331", "x": 900.0, "y": 700.0}])
 
         # x: min=900,max=1235 -> right = 1235-1200 = 35 ; y: min=700,max=1035 -> back = 1035-1000=35
         self.assertEqual(result["overhang_mm"], {"left": 0.0, "right": 35.0, "front": 0.0, "back": 35.0})
@@ -267,7 +351,7 @@ class OverhangInformationalWarningTests(PalletCaseBuilderMixin, unittest.TestCas
     def test_external_lid_combined_footprint_is_used_for_overhang(self):
         # 箱本体のみなら上限内(16mm)だが、蓋込み外形では超過(20.5mm)する
         result = self.validate_boxes([{
-            "box_id": "TP-331", "x": -16.0, "y": 300.0,
+            "box_id": "TP331", "x": -16.0, "y": 300.0,
             "lid_id": "サンボックス330フタ"
         }])
 
@@ -275,10 +359,10 @@ class OverhangInformationalWarningTests(PalletCaseBuilderMixin, unittest.TestCas
 
     def test_old_retired_overhang_keys_do_not_affect_warning_or_violations(self):
         with_retired = self.validate_boxes(
-            [{"box_id": "TP-331", "x": -16.0, "y": 300.0}],
+            [{"box_id": "TP331", "x": -16.0, "y": 300.0}],
             extra_pallet={"max_overhang_x_mm": 0.0, "max_small_edge_overhang_mm": 5.0}
         )
-        without_retired = self.validate_boxes([{"box_id": "TP-331", "x": -16.0, "y": 300.0}])
+        without_retired = self.validate_boxes([{"box_id": "TP331", "x": -16.0, "y": 300.0}])
 
         self.assertEqual(with_retired["overhang_mm"], without_retired["overhang_mm"])
         self.assertEqual(with_retired["violations"], without_retired["violations"])
@@ -299,30 +383,30 @@ class PalletBottomSupportTests(PalletCaseBuilderMixin, unittest.TestCase):
         self.assertGreaterEqual(ratio, MIN_SUPPORT_RATIO - SUPPORT_RATIO_TOLERANCE)
 
     def test_box_mostly_outside_small_pallet_fails_support_ratio(self):
-        # TP-331(335x335) をパレット(167.5x167.5)の角に直置き -> 支持率25%
+        # TP331(335x335) をパレット(167.5x167.5)の角に直置き -> 支持率25%
         result = self.validate_boxes(
-            [{"box_id": "TP-331", "x": 0.0, "y": 0.0}],
+            [{"box_id": "TP331", "x": 0.0, "y": 0.0}],
             pallet={"length": 167.5, "width": 167.5}
         )
         self.assertTrue(any("支持面積不足" in v for v in result["violations"]))
 
     def test_box_fully_within_pallet_at_origin_passes_support_ratio(self):
         result = self.validate_boxes(
-            [{"box_id": "TP-331", "x": 0.0, "y": 0.0}],
+            [{"box_id": "TP331", "x": 0.0, "y": 0.0}],
             pallet={"length": 335.0, "width": 335.0}
         )
         self.assertFalse(any("支持面積不足" in v or "空中浮遊" in v for v in result["violations"]))
 
     def test_box_entirely_off_pallet_is_floating(self):
         result = self.validate_boxes(
-            [{"box_id": "TP-331", "x": 10000.0, "y": 10000.0}],
+            [{"box_id": "TP331", "x": 10000.0, "y": 10000.0}],
             pallet={"length": 335.0, "width": 335.0}
         )
         self.assertTrue(any("空中浮遊エラー" in v for v in result["violations"]))
 
 class CoordinateReferenceAndCenteringTests(PalletCaseBuilderMixin, unittest.TestCase):
     def test_off_center_load_is_rejected(self):
-        result = self.validate_boxes([{"box_id": "TP-362", "x": 0.0, "y": 100.0}])
+        result = self.validate_boxes([{"box_id": "TP362", "x": 0.0, "y": 100.0}])
 
         self.assertTrue(any("荷姿センタリング違反" in v for v in result["violations"]))
 
@@ -359,44 +443,50 @@ class ExternalLidColumnStackTests(PalletCaseBuilderMixin, unittest.TestCase):
         return lower["dimensions"]["height"] - self.box_db[upper_box_id]["fitting_depth"]
 
     def test_external_lid_tp_column_allows_different_box_ids(self):
-        z = self._stacked_z("TP-331", "TP-332", "サンボックス330フタ")
+        z = self._stacked_z("TP331", "SP3315", "サンボックス330フタ")
         result = self.validate_boxes([
-            {"box_id": "TP-331", "x": 428.0, "y": 328.0,
+            {"box_id": "TP331", "x": 428.0, "y": 328.0,
              "lid_id": "サンボックス330フタ"},
-            {"box_id": "TP-332", "x": 428.0, "y": 328.0, "z": z,
+            {"box_id": "SP3315", "x": 428.0, "y": 328.0, "z": z,
              "lid_id": "サンボックス330フタ"}
         ])
 
         self.assertFalse(any("コラム積み条件違反" in v for v in result["violations"]))
+        self.assertFalse(any("互換性がありません" in v for v in result["violations"]))
 
     def test_external_lid_tp_column_rejects_different_lid(self):
-        z = self._stacked_z("TP-331", "TP-332", "サンボックス330フタ")
+        z = self._stacked_z("TP331", "TP332", "サンボックス330フタ")
         result = self.validate_boxes([
-            {"box_id": "TP-331", "x": 428.0, "y": 328.0,
+            {"box_id": "TP331", "x": 428.0, "y": 328.0,
              "lid_id": "サンボックス330フタ"},
-            {"box_id": "TP-332", "x": 428.0, "y": 328.0, "z": z,
+            {"box_id": "TP332", "x": 428.0, "y": 328.0, "z": z,
              "lid_id": "TP330フタ"}
         ])
 
         self.assertTrue(any("コラム積み条件違反" in v for v in result["violations"]))
 
     def test_external_lid_tp_column_rejects_offset_positions(self):
-        z = self._stacked_z("TP-331", "TP-332", "サンボックス330フタ")
+        z = self._stacked_z("TP331", "SP3315", "サンボックス330フタ")
         result = self.validate_boxes([
-            {"box_id": "TP-331", "x": 428.0, "y": 328.0,
+            {"box_id": "TP331", "x": 428.0, "y": 328.0,
              "lid_id": "サンボックス330フタ"},
-            {"box_id": "TP-332", "x": 428.02, "y": 328.0, "z": z,
+            {"box_id": "SP3315", "x": 428.02, "y": 328.0, "z": z,
              "lid_id": "サンボックス330フタ"}
         ])
 
         self.assertTrue(any("コラム積み条件違反" in v for v in result["violations"]))
 
     def test_palletizer_stacks_different_tp_ids_with_the_same_external_lid(self):
+        box_db = dict(self.box_db)
+        upper_id = "TEST_UPPER"
+        # Isolate lid compatibility from mixed-layer fitting-depth selection.
+        box_db[upper_id] = dict(self.box_db["SP3315"], id=upper_id,
+                                fitting_depth=self.box_db["TP331"]["fitting_depth"])
         box_list = [
-            {"box_id": "TP-331", "count": 9, "lid_id": "サンボックス330フタ"},
-            {"box_id": "TP-332", "count": 9, "lid_id": "サンボックス330フタ"},
+            {"box_id": "TP331", "count": 9, "lid_id": "サンボックス330フタ"},
+            {"box_id": upper_id, "count": 9, "lid_id": "サンボックス330フタ"},
         ]
-        box_specs, box_list = resolve_box_specs(box_list, self.box_db, self.lid_db)
+        box_specs, box_list = resolve_box_specs(box_list, box_db, self.lid_db)
         palletizer = Palletizer(box_specs, PalletSpec())
         result = palletizer.run("external_lid_tp_column", box_list)
 
@@ -408,8 +498,8 @@ class ExternalLidColumnStackTests(PalletCaseBuilderMixin, unittest.TestCase):
             self.assertAlmostEqual(result_box["position"]["y"], placed_box.footprint_min_y)
             self.assertAlmostEqual(result_box["position"]["z"], placed_box.top_z)
 
-        bottom_boxes = [box for box in result.boxes if box.box_id == "TP-331"]
-        upper_boxes = [box for box in result.boxes if box.box_id == "TP-332" and box.z > 0.0]
+        bottom_boxes = [box for box in result.boxes if box.box_id == "TP331"]
+        upper_boxes = [box for box in result.boxes if box.box_id == upper_id and box.z > 0.0]
         self.assertEqual(len(bottom_boxes), 9)
         self.assertEqual(len(upper_boxes), 9)
         for upper in upper_boxes:
@@ -425,21 +515,35 @@ class ExternalLidColumnStackTests(PalletCaseBuilderMixin, unittest.TestCase):
             result_path = output.name
         try:
             payload = json.loads(Path(result_path).read_text(encoding="utf-8"))
-            validation = self.validator._validate_geometry(payload)
+            validation = PalletizeValidator(box_db, self.lid_db)._validate_geometry(payload)
         finally:
             os.unlink(result_path)
         self.assertTrue(validation["is_pass"], validation["violations"])
 
     def test_palletizer_does_not_stack_external_lid_tp_on_a_different_lid(self):
+        first_lid = "サンボックス330フタ"
+        second_lid = "テスト用別外蓋"
+        box_db = dict(self.box_db)
+        box_db["TP331"] = dict(self.box_db["TP331"],
+                               compatible_lids=self.box_db["TP331"]["compatible_lids"] + [second_lid])
+        lid_db = dict(self.lid_db)
+        lid_db[second_lid] = dict(self.lid_db[first_lid], id=second_lid)
         box_list = [
-            {"box_id": "TP-331", "count": 9, "lid_id": "サンボックス330フタ"},
-            {"box_id": "TP-332", "count": 9, "lid_id": "TP330フタ"},
+            {"box_id": "TP331", "count": 2, "lid_id": first_lid},
+            {"box_id": "TP331", "count": 2, "lid_id": second_lid},
         ]
-        box_specs, box_list = resolve_box_specs(box_list, self.box_db, self.lid_db)
+        box_specs, box_list = resolve_box_specs(box_list, box_db, lid_db)
         palletizer = Palletizer(box_specs, PalletSpec())
         result = palletizer.run("external_lid_tp_different_lids", box_list)
 
-        self.assertFalse(any(box.box_id == "TP-332" and box.z > 0.0 for box in result.boxes))
+        self.assertEqual({box.lid_id for box in result.boxes}, {first_lid, second_lid})
+        lower = next(box for box in result.boxes if box.lid_id == first_lid)
+        upper = replace(lower, z=lower.top_z - lower.fitting_depth)
+        self.assertTrue(palletizer._column_stack_is_allowed(
+            box_specs[("TP331", first_lid)], upper, [lower]))
+        upper.lid_id = second_lid
+        self.assertFalse(palletizer._column_stack_is_allowed(
+            box_specs[("TP331", second_lid)], upper, [lower]))
 
 class MixedLayerSearchTests(unittest.TestCase):
     """行探索の組み合わせ回帰テスト。旧 max_overhang_y_mm 由来のエンベロープ計算は
@@ -457,8 +561,8 @@ class MixedLayerSearchTests(unittest.TestCase):
             "name": "mixed_fixture",
             "pallet": {"max_x_span": 1360.0, "max_y_span": 1100.0, "max_height": 1200.0},
             "box_list": [
-                {"box_id": "TP-331", "count": 18, "lid_id": no_lid_id},
-                {"box_id": "TP-341", "count": 18, "lid_id": no_lid_id},
+                {"box_id": "TP331", "count": 18, "lid_id": no_lid_id},
+                {"box_id": "TP341", "count": 18, "lid_id": no_lid_id},
             ],
         }
         cls.validator = PalletizeValidator(cls.box_db, cls.lid_db)

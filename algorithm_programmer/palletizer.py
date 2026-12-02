@@ -19,6 +19,7 @@ from constraints.top_support import TopSurface, evaluate_top_support
 
 SUPPORT_CORNER_TOLERANCE_MM = 0.01
 GEOMETRY_EPS_MM = 1e-3
+MAX_INTERMEDIATE_LAYER_SPREAD_MM = 10.0
 MIXED_LAYER_SEARCH_WIDTH = 16
 
 def _generate_pinwheel_pattern(w: float, l: float, max_x: float,
@@ -322,7 +323,7 @@ class Palletizer:
             best_possible = (
                 possible_count, 1,
                 -(effective_height + (needed_layers - 1) * (effective_height - depth)),
-                1,
+                1, 1.0,
                 pattern["x_span"] * pattern["y_span"] / (self.pallet.max_x_span * self.pallet.max_y_span),
                 int(pattern["x_span"] >= pattern["y_span"] - 1e-9), 1)
             if best_score is not None and best_possible <= best_score:
@@ -361,7 +362,7 @@ class Palletizer:
                 continue
             if any(not self._support_corners_allowed(box, candidate) for box in candidate):
                 continue
-            score = self._layout_score(candidate)
+            score = self._single_layout_score(candidate)
             if best_score is None or score > best_score:
                 best, best_score = candidate, score
 
@@ -399,6 +400,20 @@ class Palletizer:
                 x_span * y_span / (self.pallet.max_x_span * self.pallet.max_y_span),
                 int(x_span >= y_span - 1e-9), int(support["center_supported"]))
 
+    def _single_layout_score(self, boxes: List[PlacedBox]) -> Tuple[int, int, float, int, float, float, int, int]:
+        score = self._layout_score(boxes)
+        layers: Dict[int, List[PlacedBox]] = {}
+        for box in boxes:
+            layers.setdefault(box.layer_index, []).append(box)
+        box_area = sum(box.footprint_width * box.footprint_length for box in boxes)
+        bounding_area = sum(
+            (max(box.max_x for box in layer) - min(box.footprint_min_x for box in layer)) *
+            (max(box.max_y for box in layer) - min(box.footprint_min_y for box in layer))
+            for layer in layers.values()
+        )
+        compactness = min(1.0, box_area / bounding_area)
+        return score[:4] + (compactness,) + score[4:]
+
     def _select_partial_top(self, lower: List[PlacedBox], top: List[PlacedBox],
                             count: int) -> List[PlacedBox]:
         """小さい層は全部分集合、大きい層は幅制限付き削除探索で安定した端数段を選ぶ。"""
@@ -424,7 +439,7 @@ class Palletizer:
                     continue
                 if not self._centered_pallet_support_is_valid(combined):
                     continue
-                score = self._layout_score(combined)
+                score = self._single_layout_score(combined)
                 if best_score is None or score > best_score:
                     best, best_score = selected, score
             if best:
@@ -559,7 +574,10 @@ class Palletizer:
         first_layers = []
         candidate_pool = [box for box in box_pool
                           if box.height + box.lid_thickness <= self.pallet.max_height + 1e-9]
+        mixed_pool = list(candidate_pool)
+        height_groups = 0
         while candidate_pool:
+            height_groups += 1
             layer_height = self._choose_layer_height(candidate_pool)
             height_pool = [box for box in candidate_pool
                            if abs(box.height + box.lid_thickness - layer_height) <= 1.0]
@@ -573,6 +591,17 @@ class Palletizer:
         layouts = [self._palletize_mixed_layout(box_pool, envelope)]
         for first_layer in first_layers[:MIXED_LAYER_SEARCH_WIDTH]:
             layouts.append(self._palletize_mixed_layout(box_pool, envelope, first_layer))
+        if height_groups > 1:
+            mixed_layers = []
+            for layer, _ in self._mixed_layer_candidates(mixed_pool, 0.0, 0, [], envelope):
+                mixed_layers.append(layer)
+                rearranged = self._prioritize_mixed_base_corners(layer)
+                if rearranged is not None:
+                    mixed_layers.append(rearranged)
+            mixed_layers.sort(key=lambda layer: self._mixed_layer_candidate_score([], layer),
+                              reverse=True)
+            for first_layer in mixed_layers[:MIXED_LAYER_SEARCH_WIDTH]:
+                layouts.append(self._palletize_mixed_layout(box_pool, envelope, first_layer))
 
         best_layout = layouts[0]
         best_score = None
@@ -588,6 +617,45 @@ class Palletizer:
                 best_layout = placed, unplaced
                 best_score = score
         return best_layout
+
+    def _prioritize_mixed_base_corners(self, boxes: List[PlacedBox]) -> Optional[List[PlacedBox]]:
+        if not boxes:
+            return None
+        min_x = min(box.footprint_min_x for box in boxes)
+        max_x = max(box.max_x for box in boxes)
+        min_y = min(box.footprint_min_y for box in boxes)
+        max_y = max(box.max_y for box in boxes)
+        groups: Dict[Tuple[float, float], List[PlacedBox]] = {}
+        candidate = [copy.copy(box) for box in boxes]
+        for box in candidate:
+            groups.setdefault((box.footprint_width, box.footprint_length), []).append(box)
+        changed = False
+        for group in groups.values():
+            if len({box.top_z for box in group}) < 2:
+                continue
+            slots = sorted(
+                ((box.footprint_min_x, box.footprint_min_y) for box in group),
+                key=lambda slot: min(
+                    abs(slot[0] - x) + abs(slot[1] - y)
+                    for x in (min_x, max_x - group[0].footprint_width)
+                    for y in (min_y, max_y - group[0].footprint_length)
+                ),
+            )
+            for box, (x, y) in zip(sorted(group, key=lambda item: -item.top_z), slots):
+                dx, dy = x - box.footprint_min_x, y - box.footprint_min_y
+                if abs(dx) > 1e-9 or abs(dy) > 1e-9:
+                    box.x = round(box.x + dx, 2)
+                    box.y = round(box.y + dy, 2)
+                    changed = True
+        if changed:
+            for i, box in enumerate(candidate):
+                if any(intersects_2d(box.footprint_min_x, box.footprint_min_y,
+                                     box.footprint_width, box.footprint_length,
+                                     other.footprint_min_x, other.footprint_min_y,
+                                     other.footprint_width, other.footprint_length)
+                       for other in candidate[:i]):
+                    return None
+        return candidate if changed else None
 
     def _center_short_groups(self, boxes: List[PlacedBox]) -> List[PlacedBox]:
         """分割配置の短いブロックを中央寄せし、同じコラム全段をまとめて移動する。"""
@@ -612,6 +680,10 @@ class Palletizer:
         for box in candidate:
             setattr(box, axis, round(getattr(box, axis) + shifts[box.rotation], 2))
         self._align_pallet_bounds(candidate)
+        for box in candidate:
+            if box.layer_index > 0 and not self._has_exact_upper_bases(
+                    [box], [lower for lower in candidate if lower.layer_index < box.layer_index]):
+                return boxes
         if not self.calculate_summary(candidate)["is_valid"]:
             return boxes
         if self._layout_score(candidate) < self._layout_score(boxes):
@@ -638,52 +710,103 @@ class Palletizer:
                 else:
                     box_pool.append(box)
 
-        current_z = max(box.top_z for box in placed_boxes) - placed_boxes[0].fitting_depth if placed_boxes else 0.0
+        layer_top = max(box.top_z for box in placed_boxes) if placed_boxes else 0.0
+        previous_z = placed_boxes[0].z if placed_boxes else 0.0
+        current_z = layer_top - placed_boxes[0].fitting_depth if placed_boxes else 0.0
         if placed_boxes and current_z <= 0.0:
-            current_z = max(box.top_z for box in placed_boxes)
+            current_z = layer_top
         layer_idx = 1 if placed_boxes else 0
         stop_reason = None
+        terminal_layouts: List[Tuple[List[PlacedBox], List[BoxSpec]]] = []
 
-        while box_pool and current_z < self.pallet.max_height:
-            # 高さが異なる箱が同一層に混在すると、層の上面が四隅で不揃いになる
-            # ため、この層で使う代表高さ(layer_h)を選び、同じ高さの箱だけを
-            # この層のパッキング対象とする。現在の高さに収まらない箱種は残し、
-            # 高さ制約を満たす箱種だけで代表高さを選ぶ。
-            height_eligible_pool = [
-                b for b in box_pool
-                if current_z + b.height + b.lid_thickness <= self.pallet.max_height + 1e-9
-            ]
-            if not height_eligible_pool:
-                stop_reason = "残箱を積むには最大積載高さを超えます"
+        while box_pool:
+            previous_layer = [box for box in placed_boxes if box.layer_index == layer_idx - 1]
+            if (previous_layer and max(box.top_z for box in previous_layer) -
+                    min(box.top_z for box in previous_layer) > MAX_INTERMEDIATE_LAYER_SPREAD_MM + 1e-9):
+                stop_reason = "途中段の上面高さ差の制限により追加配置できません"
                 break
-
             layer_placed: List[PlacedBox] = []
             remaining_layer_pool: List[BoxSpec] = []
             selected_layer_pool: List[BoxSpec] = []
             best_layer_score = None
-            candidate_pool = list(height_eligible_pool)
-            while candidate_pool:
-                layer_h = self._choose_layer_height(candidate_pool)
-                layer_pool = [b for b in candidate_pool if abs(b.height + b.lid_thickness - layer_h) <= 1.0]
-                candidate_placed, candidate_remaining = self._pack_mixed_layer(
-                    layer_pool, current_z, layer_idx, placed_boxes, envelope
-                )
-                if candidate_placed and max(pb.top_z for pb in candidate_placed) <= self.pallet.max_height + 1e-9:
-                    candidate_score = self._mixed_layer_candidate_score(placed_boxes, candidate_placed)
-                    if best_layer_score is None or candidate_score > best_layer_score:
-                        layer_placed = candidate_placed
-                        remaining_layer_pool = candidate_remaining
-                        selected_layer_pool = layer_pool
-                        best_layer_score = candidate_score
-                candidate_pool = [
-                    b for b in candidate_pool
-                    if abs(b.height + b.lid_thickness - layer_h) > 1.0
-                ]
+            selected_z = current_z
+            candidate_zs = [current_z]
+            if placed_boxes:
+                for depth in dict.fromkeys(b.fitting_depth for b in box_pool):
+                    base_z = layer_top - depth
+                    if base_z > previous_z and base_z not in candidate_zs:
+                        candidate_zs.append(base_z)
+
+            height_eligible = False
+            candidate_modes = [(z, False) for z in candidate_zs]
+            if placed_boxes:
+                candidate_modes.append((current_z, True))
+            for base_z, individual_z in candidate_modes:
+                if not individual_z and base_z >= self.pallet.max_height:
+                    continue
+                if individual_z:
+                    candidate_pool = [
+                        box for box in box_pool
+                        if any(round(lower.top_z - box.fitting_depth, 2) > lower.z + GEOMETRY_EPS_MM
+                               and round(lower.top_z - box.fitting_depth, 2) + box.height
+                               + box.lid_thickness <= self.pallet.max_height + 1e-9
+                               for lower in placed_boxes)
+                    ]
+                else:
+                    candidate_pool = [
+                        box for box in box_pool
+                        if base_z + box.height + box.lid_thickness <= self.pallet.max_height + 1e-9
+                    ]
+                height_eligible = height_eligible or bool(candidate_pool)
+                height_groups: List[List[BoxSpec]] = []
+                remaining_candidates = candidate_pool
+                while remaining_candidates:
+                    layer_h = self._choose_layer_height(remaining_candidates)
+                    height_groups.append([
+                        b for b in remaining_candidates
+                        if abs(b.height + b.lid_thickness - layer_h) <= 1.0
+                    ])
+                    remaining_candidates = [
+                        b for b in remaining_candidates
+                        if abs(b.height + b.lid_thickness - layer_h) > 1.0
+                    ]
+                if individual_z and len(height_groups) > 1:
+                    height_groups.append(candidate_pool)
+                for layer_pool in height_groups:
+                    if individual_z:
+                        candidate_placed, candidate_remaining = self._pack_mixed_layer(
+                            layer_pool, base_z, layer_idx, placed_boxes, envelope, individual_z=True
+                        )
+                    else:
+                        candidate_placed, candidate_remaining = self._pack_mixed_layer(
+                            layer_pool, base_z, layer_idx, placed_boxes, envelope
+                        )
+                    exact_heights = not placed_boxes or self._has_exact_upper_bases(
+                        candidate_placed, placed_boxes)
+                    expected_layer = not placed_boxes or self._has_expected_support_layer(
+                        candidate_placed, placed_boxes, layer_idx)
+                    if (candidate_placed and exact_heights and expected_layer and
+                            max(pb.top_z for pb in candidate_placed) <= self.pallet.max_height + 1e-9):
+                        candidate_score = self._mixed_layer_candidate_score(placed_boxes, candidate_placed)
+                        spread = max(pb.top_z for pb in candidate_placed) - min(
+                            pb.top_z for pb in candidate_placed)
+                        if spread > MAX_INTERMEDIATE_LAYER_SPREAD_MM + 1e-9:
+                            carry_over = [b for b in box_pool if b not in layer_pool]
+                            terminal_layouts.append((
+                                placed_boxes + candidate_placed, candidate_remaining + carry_over
+                            ))
+                            continue
+                        if best_layer_score is None or candidate_score > best_layer_score:
+                            layer_placed = candidate_placed
+                            remaining_layer_pool = candidate_remaining
+                            selected_layer_pool = layer_pool
+                            selected_z = min(pb.z for pb in candidate_placed)
+                            best_layer_score = candidate_score
 
             carry_over_pool = [b for b in box_pool if b not in selected_layer_pool]
             if not layer_placed:
-                # これ以上どの箱も配置できない（デッドロック回避）
-                stop_reason = "配置スペース、支持率、箱の向きなどの制約を満たす場所がありません"
+                stop_reason = ("配置スペース、支持率、箱の向きなどの制約を満たす場所がありません"
+                               if height_eligible else "残箱を積むには最大積載高さを超えます")
                 break
 
             layer_top = max(pb.top_z for pb in layer_placed)
@@ -695,25 +818,39 @@ class Palletizer:
             placed_boxes.extend(layer_placed)
             box_pool = remaining_layer_pool + carry_over_pool
             layer_idx += 1
+            previous_z = selected_z
 
-            # 次の層のZ基準 (直前の箱の上面 - fitting_depth)
             next_z = layer_top - layer_placed[0].fitting_depth
-            if next_z <= current_z:
+            if next_z <= previous_z:
                 next_z = layer_top
             current_z = next_z
 
-        unplaced_map: Dict[str, int] = {}
-        for b in box_pool:
-            unplaced_map[b.id] = unplaced_map.get(b.id, 0) + 1
-        if stop_reason is None and box_pool:
-            stop_reason = "最大積載高さの上限に達しました"
-        unplaced_boxes = [
-            {"box_id": bid, "count": cnt, "reason": stop_reason or "配置可能な箱がありません"}
-            for bid, cnt in unplaced_map.items()
+        layouts = [(placed_boxes, box_pool, stop_reason)] + [
+            (placed, remaining, "途中段の上面高さ差または配置条件を満たす追加配置がありません")
+            for placed, remaining in terminal_layouts
         ]
-
-        self._align_pallet_bounds(placed_boxes)
-        return placed_boxes, unplaced_boxes
+        best_layout: Tuple[List[PlacedBox], List[Dict[str, Any]]] = ([], [])
+        best_score = None
+        for placed, remaining, reason in layouts:
+            unplaced_map: Dict[str, int] = {}
+            for box in remaining:
+                unplaced_map[box.id] = unplaced_map.get(box.id, 0) + 1
+            unplaced_boxes = [
+                {"box_id": bid, "count": cnt,
+                 "reason": reason or "最大積載高さの上限に達しました"}
+                for bid, cnt in unplaced_map.items()
+            ]
+            candidate = [copy.copy(box) for box in placed]
+            candidate, unplaced_boxes = self.level_top_four_corners(candidate, unplaced_boxes)
+            self._align_pallet_bounds(candidate)
+            summary = self.calculate_summary(candidate)
+            balance_score = self.placement_balance_score(candidate) if self.placement_balance_score else ()
+            score = (int(summary["is_valid"]),) + balance_score + (
+                self._layout_score(candidate) if candidate else (0, 0, 0.0, 0, 0.0, 0, 0))
+            if best_score is None or score > best_score:
+                best_layout = candidate, unplaced_boxes
+                best_score = score
+        return best_layout
 
     def _choose_layer_height(self, pool: List[BoxSpec]) -> float:
         """現在の残り箱プールから、この層で使う代表高さを選ぶ。
@@ -794,6 +931,60 @@ class Palletizer:
                 total_support += (ix_max - ix_min) * (iy_max - iy_min)
 
         return total_support / bottom_area
+
+    @staticmethod
+    def _collides_with_lower(box: PlacedBox, lower_boxes: List[PlacedBox]) -> bool:
+        return any(check_collision_3d(
+            lower, box.footprint_min_x, box.footprint_min_y, box.z,
+            box.footprint_width, box.footprint_length, box.height, box.fitting_depth
+        ) for lower in lower_boxes)
+
+    @staticmethod
+    def _upper_base_z(box: PlacedBox, lower_boxes: List[PlacedBox]) -> Optional[float]:
+        overlapping = [
+            lower for lower in lower_boxes
+            if intersects_2d(box.footprint_min_x, box.footprint_min_y,
+                             box.footprint_width, box.footprint_length,
+                             lower.footprint_min_x, lower.footprint_min_y,
+                             lower.footprint_width, lower.footprint_length)
+        ]
+        if not overlapping:
+            return None
+        base_z = round(max(lower.top_z for lower in overlapping) - box.fitting_depth, 2)
+        if base_z <= max(lower.z for lower in overlapping) + GEOMETRY_EPS_MM:
+            return None
+        return base_z
+
+    def _has_exact_upper_bases(self, boxes: List[PlacedBox],
+                               lower_boxes: List[PlacedBox]) -> bool:
+        for box in boxes:
+            base_z = self._upper_base_z(box, lower_boxes)
+            if base_z is None or abs(box.z - base_z) > GEOMETRY_EPS_MM:
+                return False
+        return True
+
+    @staticmethod
+    def _has_expected_support_layer(boxes: List[PlacedBox], lower_boxes: List[PlacedBox],
+                                    layer_index: int) -> bool:
+        for box in boxes:
+            supports = [
+                lower.layer_index for lower in lower_boxes
+                if abs(lower.top_z - (box.z + box.fitting_depth)) <= 1.0
+                and intersects_2d(box.footprint_min_x, box.footprint_min_y,
+                                  box.footprint_width, box.footprint_length,
+                                  lower.footprint_min_x, lower.footprint_min_y,
+                                  lower.footprint_width, lower.footprint_length)
+            ]
+            if not supports or max(supports) + 1 != layer_index:
+                return False
+        return True
+
+    def _set_individual_base_z(self, box: PlacedBox, lower_boxes: List[PlacedBox]) -> bool:
+        base_z = self._upper_base_z(box, lower_boxes)
+        if base_z is None or base_z + box.height > self.pallet.max_height + 1e-9:
+            return False
+        box.z = base_z
+        return True
 
     # v2026-10-27: 支持箱群の被覆隅は異なるXY位置で2か所以上。適合コラム積みは免除。
     def _covered_support_corners(self, upper: PlacedBox,
@@ -912,7 +1103,8 @@ class Palletizer:
                            row_depth: float, pool_counter: Counter, id_to_spec: Dict[Tuple[str, str], BoxSpec],
                            base_z: float, layer_idx: int, lower_boxes: List[PlacedBox],
                            tol: float = 1e-3, row_match_tol: float = 1.0,
-                           balance_context: Optional[List[PlacedBox]] = None) -> List[PlacedBox]:
+                           balance_context: Optional[List[PlacedBox]] = None,
+                           individual_z: bool = False) -> List[PlacedBox]:
         """行の空きX区間を、在庫箱でFFD(First-Fit-Decreasing)的に詰める"""
         placed: List[PlacedBox] = []
 
@@ -952,10 +1144,14 @@ class Palletizer:
                         lid_fit_type=spec.lid_fit_type
                     )
                     if layer_idx > 0:
-                        ratio = self._support_ratio(box_x, box_y, box_w, box_l, base_z, spec.fitting_depth, lower_boxes)
+                        if individual_z and not self._set_individual_base_z(pb, lower_boxes):
+                            continue
+                        if self._collides_with_lower(pb, lower_boxes):
+                            continue
+                        ratio = self._support_ratio(box_x, box_y, box_w, box_l, pb.z, spec.fitting_depth, lower_boxes)
                         if ratio < 0.85 - 1e-6:
                             continue
-                        if self._has_oversized_support(box_x, box_y, box_w, box_l, base_z, spec.fitting_depth, lower_boxes):
+                        if self._has_oversized_support(box_x, box_y, box_w, box_l, pb.z, spec.fitting_depth, lower_boxes):
                             continue
                         if not self._column_stack_is_allowed(spec, pb, lower_boxes):
                             continue
@@ -979,7 +1175,7 @@ class Palletizer:
     def _try_place_at(self, x: float, y: float, spec: BoxSpec, rot: int,
                       layer_boxes: List[PlacedBox], max_row_width: float, max_total_depth: float,
                       base_z: float, layer_idx: int, lower_boxes: List[PlacedBox],
-                      tol: float = 1e-3) -> Optional[PlacedBox]:
+                      tol: float = 1e-3, individual_z: bool = False) -> Optional[PlacedBox]:
         """指定座標・回転で箱を置けるか判定し、置ければPlacedBoxを返す"""
         footprint_w = spec.footprint_width if rot == 0 else spec.footprint_length
         footprint_l = spec.footprint_length if rot == 0 else spec.footprint_width
@@ -1018,10 +1214,14 @@ class Palletizer:
             lid_fit_type=spec.lid_fit_type
         )
         if layer_idx > 0:
-            ratio = self._support_ratio(box_x, box_y, box_w, box_l, base_z, spec.fitting_depth, lower_boxes)
+            if individual_z and not self._set_individual_base_z(placed_box, lower_boxes):
+                return None
+            if self._collides_with_lower(placed_box, lower_boxes):
+                return None
+            ratio = self._support_ratio(box_x, box_y, box_w, box_l, placed_box.z, spec.fitting_depth, lower_boxes)
             if ratio < 0.85 - 1e-6:
                 return None
-            if self._has_oversized_support(box_x, box_y, box_w, box_l, base_z, spec.fitting_depth, lower_boxes):
+            if self._has_oversized_support(box_x, box_y, box_w, box_l, placed_box.z, spec.fitting_depth, lower_boxes):
                 return None
             if not self._column_stack_is_allowed(spec, placed_box, lower_boxes):
                 return None
@@ -1072,7 +1272,8 @@ class Palletizer:
     def _ep_fill_layer(self, layer_boxes: List[PlacedBox], pool_counter: Counter,
                        id_to_spec: Dict[Tuple[str, str], BoxSpec], max_row_width: float, max_total_depth: float,
                        base_z: float, layer_idx: int, lower_boxes: List[PlacedBox],
-                       balance_context: Optional[List[PlacedBox]] = None) -> None:
+                       balance_context: Optional[List[PlacedBox]] = None,
+                       individual_z: bool = False) -> None:
         """Extreme Points法によるフォールバック充填: 既配置箱の右端・下端＋原点を
         動的な候補位置とし、行詰めで埋まらなかった残渣を可能な限り充填する。
         """
@@ -1100,7 +1301,7 @@ class Palletizer:
                 for (cx, cy) in sorted_candidates:
                     for rot in (0, 90):
                         pb = self._try_place_at(cx, cy, spec, rot, layer_boxes, max_row_width, max_total_depth,
-                                                base_z, layer_idx, lower_boxes)
+                                                base_z, layer_idx, lower_boxes, individual_z=individual_z)
                         
                         if pb is not None:
                             if not self._centered_pallet_support_is_valid(
@@ -1123,10 +1324,12 @@ class Palletizer:
                 changed = True
 
     def _pack_mixed_layer(self, pool: List[BoxSpec], base_z: float, layer_idx: int,
-                          placed_so_far: List[PlacedBox], envelope: Dict[str, float]
+                          placed_so_far: List[PlacedBox], envelope: Dict[str, float],
+                          individual_z: bool = False
                           ) -> Tuple[List[PlacedBox], List[BoxSpec]]:
         """複数の行組み合わせから四隅と配置数が良い層を選ぶ。"""
-        candidates = self._mixed_layer_candidates(pool, base_z, layer_idx, placed_so_far, envelope)
+        candidates = self._mixed_layer_candidates(
+            pool, base_z, layer_idx, placed_so_far, envelope, individual_z)
         if not candidates:
             return [], pool
         return max(candidates, key=lambda candidate: self._mixed_layer_candidate_score(
@@ -1134,7 +1337,8 @@ class Palletizer:
         ))
 
     def _mixed_layer_candidates(self, pool: List[BoxSpec], base_z: float, layer_idx: int,
-                                placed_so_far: List[PlacedBox], envelope: Dict[str, float]
+                                placed_so_far: List[PlacedBox], envelope: Dict[str, float],
+                                individual_z: bool = False
                                 ) -> List[Tuple[List[PlacedBox], List[BoxSpec]]]:
         """残数を候補ごとに管理し、上限付きで行の組み合わせを探索する。"""
         if not pool:
@@ -1142,7 +1346,8 @@ class Palletizer:
         max_row_width = envelope["x_span"]
         max_total_depth = envelope["y_span"]
         id_to_spec = {box.pool_key: box for box in pool}
-        lower_boxes = [box for box in placed_so_far if box.z < base_z - 1e-3] if layer_idx > 0 else []
+        lower_boxes = (list(placed_so_far) if individual_z else
+                       [box for box in placed_so_far if box.z < base_z - 1e-3]) if layer_idx > 0 else []
         states = [(0.0, [], Counter(box.pool_key for box in pool))]
         completed = []
 
@@ -1163,7 +1368,7 @@ class Palletizer:
                     row_boxes = self._fill_row_intervals(
                         intervals, row_y, depth, trial_counter, id_to_spec,
                         base_z, layer_idx, lower_boxes, row_match_tol=GEOMETRY_EPS_MM,
-                        balance_context=placed_so_far + layer_boxes
+                        balance_context=placed_so_far + layer_boxes, individual_z=individual_z
                     )
                     if not row_boxes:
                         continue
@@ -1186,11 +1391,11 @@ class Palletizer:
             states = next_states[:MIXED_LAYER_SEARCH_WIDTH]
 
         candidates = self._pinwheel_layer_candidates(
-            pool, base_z, layer_idx, placed_so_far, envelope
+            pool, base_z, layer_idx, placed_so_far, envelope, individual_z
         )
         signatures = set()
         greedy_boxes, greedy_remaining = self._pack_mixed_layer_greedy(
-            pool, base_z, layer_idx, placed_so_far, envelope
+            pool, base_z, layer_idx, placed_so_far, envelope, individual_z
         )
         if greedy_boxes:
             candidates.append((greedy_boxes, greedy_remaining))
@@ -1198,7 +1403,8 @@ class Palletizer:
             layer_boxes = [copy.copy(box) for box in layer_boxes]
             trial_counter = Counter(remaining)
             self._ep_fill_layer(layer_boxes, trial_counter, id_to_spec, max_row_width,
-                                max_total_depth, base_z, layer_idx, lower_boxes, placed_so_far)
+                                max_total_depth, base_z, layer_idx, lower_boxes, placed_so_far,
+                                individual_z)
             signature = tuple((box.box_id, box.lid_id, box.x, box.y, box.rotation)
                               for box in layer_boxes)
             if signature in signatures:
@@ -1251,15 +1457,17 @@ class Palletizer:
             placed_so_far, candidate[0]
         ), reverse=True)
         return candidates[:MIXED_LAYER_SEARCH_WIDTH] + self._corner_column_candidates(
-            pool, base_z, layer_idx, placed_so_far, envelope)
+            pool, base_z, layer_idx, placed_so_far, envelope, individual_z)
 
     def _corner_column_candidates(self, pool: List[BoxSpec], base_z: float, layer_idx: int,
-                                  placed_so_far: List[PlacedBox], envelope: Dict[str, float]
+                                  placed_so_far: List[PlacedBox], envelope: Dict[str, float],
+                                  individual_z: bool = False
                                   ) -> List[Tuple[List[PlacedBox], List[BoxSpec]]]:
         """既存候補とは別枠で、下段四隅の直上配置と残箱充填案を追加する。"""
         if not placed_so_far or layer_idx == 0:
             return []
-        lower = [b for b in placed_so_far if b.z < base_z - GEOMETRY_EPS_MM]
+        lower = (list(placed_so_far) if individual_z else
+                 [b for b in placed_so_far if b.z < base_z - GEOMETRY_EPS_MM])
         x0 = min(b.footprint_min_x for b in placed_so_far)
         y0 = min(b.footprint_min_y for b in placed_so_far)
         x1 = max(b.max_x for b in placed_so_far)
@@ -1290,7 +1498,8 @@ class Palletizer:
                             continue
                         placed = self._try_place_at(
                             anchor.footprint_min_x, anchor.footprint_min_y, spec, rotation,
-                            layer, envelope["x_span"], envelope["y_span"], base_z, layer_idx, lower)
+                            layer, envelope["x_span"], envelope["y_span"], base_z, layer_idx, lower,
+                            individual_z=individual_z)
                         if placed is not None:
                             rest = Counter(remaining)
                             rest[key] -= 1
@@ -1303,7 +1512,8 @@ class Palletizer:
                 rest = Counter(remaining)
                 if fill:
                     self._ep_fill_layer(selected, rest, specs, envelope["x_span"],
-                                        envelope["y_span"], base_z, layer_idx, lower, placed_so_far)
+                                        envelope["y_span"], base_z, layer_idx, lower, placed_so_far,
+                                        individual_z)
                 if not self._centered_pallet_support_is_valid(placed_so_far + selected):
                     continue
                 leftover = []
@@ -1315,12 +1525,14 @@ class Palletizer:
         return candidates
 
     def _pinwheel_layer_candidates(self, pool: List[BoxSpec], base_z: float, layer_idx: int,
-                                   placed_so_far: List[PlacedBox], envelope: Dict[str, float]
+                                   placed_so_far: List[PlacedBox], envelope: Dict[str, float],
+                                   individual_z: bool = False
                                    ) -> List[Tuple[List[PlacedBox], List[BoxSpec]]]:
         """狭い通常許容枠でも四隅を覆える、同一矩形4箱の風車配置を候補に加える。"""
         counts = Counter(box.pool_key for box in pool)
         specs = {box.pool_key: box for box in pool}
-        lower_boxes = [box for box in placed_so_far if box.z < base_z - 1e-3]
+        lower_boxes = (list(placed_so_far) if individual_z else
+                       [box for box in placed_so_far if box.z < base_z - 1e-3])
         candidates = []
         for key, spec in specs.items():
             if counts[key] < 4:
@@ -1336,7 +1548,7 @@ class Palletizer:
                 placed = self._try_place_at(
                     item["x"], item["y"], spec, item["rot"], layer,
                     envelope["x_span"], envelope["y_span"],
-                    base_z, layer_idx, lower_boxes
+                    base_z, layer_idx, lower_boxes, individual_z=individual_z
                 )
                 if placed is None:
                     break
@@ -1354,7 +1566,8 @@ class Palletizer:
         return candidates
 
     def _pack_mixed_layer_greedy(self, pool: List[BoxSpec], base_z: float, layer_idx: int,
-                                 placed_so_far: List[PlacedBox], envelope: Dict[str, float]
+                                 placed_so_far: List[PlacedBox], envelope: Dict[str, float],
+                                 individual_z: bool = False
                                  ) -> Tuple[List[PlacedBox], List[BoxSpec]]:
         """1つの層（レイヤー）をMSP-EPハイブリッドでパッキングする。
 
@@ -1374,7 +1587,8 @@ class Palletizer:
             id_to_spec.setdefault(b.pool_key, b)
 
         # 上段の支持率判定に用いる「直下段」の箱リスト
-        lower_boxes = [pb for pb in placed_so_far if pb.z < base_z - 1e-3] if layer_idx > 0 else []
+        lower_boxes = (list(placed_so_far) if individual_z else
+                       [pb for pb in placed_so_far if pb.z < base_z - 1e-3]) if layer_idx > 0 else []
 
         layer_boxes: List[PlacedBox] = []
 
@@ -1413,7 +1627,8 @@ class Palletizer:
                 trial_counter = Counter(pool_counter)
                 row_boxes = self._fill_row_intervals(intervals, y_cursor, d, trial_counter, id_to_spec,
                                                      base_z, layer_idx, lower_boxes,
-                                                     balance_context=placed_so_far + layer_boxes)
+                                                     balance_context=placed_so_far + layer_boxes,
+                                                     individual_z=individual_z)
                 if not row_boxes:
                     continue
                 if not self._centered_pallet_support_is_valid(placed_so_far + layer_boxes + row_boxes):
@@ -1434,7 +1649,7 @@ class Palletizer:
 
         # Phase C: Extreme Points法による残渣充填
         self._ep_fill_layer(layer_boxes, pool_counter, id_to_spec, max_row_width, max_total_depth,
-                           base_z, layer_idx, lower_boxes, placed_so_far)
+                           base_z, layer_idx, lower_boxes, placed_so_far, individual_z)
 
         if not layer_boxes:
             return [], pool
@@ -1561,13 +1776,23 @@ class Palletizer:
         y_span = max_y - min_y
 
         max_z = max(pb.top_z for pb in placed_boxes)
-        layers = len(set(round(pb.z, 1) for pb in placed_boxes))
+        layer_heights: Dict[int, List[float]] = {}
+        for box in placed_boxes:
+            layer_heights.setdefault(box.layer_index, []).append(box.top_z)
+        layers = len(layer_heights)
 
         pallet_vol = self.pallet.width * self.pallet.length * self.pallet.max_height
         box_vol = sum(pb.width * pb.length * pb.height for pb in placed_boxes)
         vol_efficiency = (box_vol / pallet_vol) * 100.0
 
         violations = []
+        top_layer = max(layer_heights)
+        for layer_index, heights in sorted(layer_heights.items()):
+            spread = max(heights) - min(heights)
+            if layer_index < top_layer and spread > MAX_INTERMEDIATE_LAYER_SPREAD_MM + 1e-9:
+                violations.append(
+                    f"途中段の上面高さ差: {layer_index + 1}段目 {spread:.2f}mm > 10.00mm"
+                )
         if max_z > self.pallet.max_height + 1e-9:
             violations.append(f"Max height exceeded: {max_z:.1f}mm > {self.pallet.max_height}mm")
         if x_span > self.pallet.max_x_span + 1e-9:

@@ -11,6 +11,7 @@ HEIGHT_TOLERANCE_MM = 3.0
 LONG_SUPPORT_MM = 670.0
 MIN_HULL_AREA_RATIO = 0.65
 MAX_CENTROID_OFFSET_RATIO = 0.25
+MISSING_CORNER_MAX_CENTROID_OFFSET_RATIO = 1.0 / 6.0
 
 
 def required_support_points(box_id: str, record: Dict[str, Any]) -> int:
@@ -111,6 +112,36 @@ def _continuous_lengths(rectangles: List[Rect]) -> Tuple[float, float]:
     return lengths[0], lengths[1]
 
 
+def _centered_support_rectangle(rectangles: List[Rect], center: Point,
+                                pallet: Rect, max_area: float) -> Tuple[float, ...]:
+    """Find a centered rectangle whose whole perimeter is in the contact regions."""
+    candidates = []
+    for axis in (0, 1):
+        half_limit = min(center[axis] - pallet[axis],
+                         pallet[axis + 2] - center[axis])
+        values = {LONG_SUPPORT_MM / 2.0, half_limit}
+        values.update(abs(r[edge] - center[axis])
+                      for r in rectangles for edge in (axis, axis + 2))
+        candidates.append(sorted((v for v in values
+                                  if LONG_SUPPORT_MM / 2.0 - EPS <= v <= half_limit + EPS),
+                                 reverse=True))
+    for half_x in candidates[0]:
+        for half_y in candidates[1]:
+            if 4.0 * half_x * half_y < MIN_HULL_AREA_RATIO * max_area - EPS:
+                continue
+            rect = (center[0] - half_x, center[1] - half_y,
+                    center[0] + half_x, center[1] + half_y)
+            clipped = [_intersection(region, rect) for region in rectangles]
+            clipped = [region for region in clipped
+                       if region[0] <= region[2] + EPS and region[1] <= region[3] + EPS]
+            if (all(_line_support_length(clipped, 0, y) >= 2.0 * half_x - EPS
+                    for y in (rect[1], rect[3])) and
+                    all(_line_support_length(clipped, 1, x) >= 2.0 * half_y - EPS
+                        for x in (rect[0], rect[2]))):
+                return rect
+    return ()
+
+
 def evaluate_top_support(surfaces: List[TopSurface], pallet_length: float,
                          pallet_width: float, max_x_span: float,
                          max_y_span: float) -> Dict[str, Any]:
@@ -131,7 +162,7 @@ def evaluate_top_support(surfaces: List[TopSurface], pallet_length: float,
                 "support_centroid": None, "centroid_offset_mm": None,
                 "reference_max_x_span_mm": max_x_span, "reference_max_y_span_mm": max_y_span,
                 "multi_corner_boxes": [], "contact_short_side_mm": 0.0,
-                "long_edge_exception": False}
+                "long_edge_exception": False, "centered_rectangle": []}
     height = max(s.top for s in intersecting)
     regions: List[Rect] = []
     corner_regions: List[Rect] = []
@@ -198,14 +229,27 @@ def evaluate_top_support(surfaces: List[TopSurface], pallet_length: float,
             f"Support hull area centroid offset X={offset[0]:.6f}, Y={offset[1]:.6f}mm "
             f"must be less than configured quarter spans X={max_x_span / 4:.6f}, "
             f"Y={max_y_span / 4:.6f}mm")
+    if not all(covered) and (
+            offset[0] >= max_x_span * MISSING_CORNER_MAX_CENTROID_OFFSET_RATIO - EPS or
+            offset[1] >= max_y_span * MISSING_CORNER_MAX_CENTROID_OFFSET_RATIO - EPS):
+        violations.append(
+            f"Missing outer corner support requires hull area centroid offset "
+            f"X={offset[0]:.6f}, Y={offset[1]:.6f}mm to be less than configured "
+            f"one-sixth spans X={max_x_span / 6:.6f}, Y={max_y_span / 6:.6f}mm")
     if all(covered) and multi_corner_boxes and short_side < LONG_SUPPORT_MM - EPS:
         violations.append(
             f"One box supports multiple outer corners; contact footprint short side "
             f"{short_side:.6f}mm must be at least 670mm")
     if not balanced:
         violations.append("Upper pallet center is outside or on the boundary of the support polygon")
+    centered_rectangle: Tuple[float, ...] = ()
     if not all(covered) and not exception:
-        violations.append("Top outer corners lack same-height support; all four contact edges, including the short sides, each need continuous 670mm support")
+        centered_rectangle = _centered_support_rectangle(
+            regions, center, pallet, max_x_span * max_y_span)
+    if not all(covered) and not exception and not centered_rectangle:
+        violations.append(
+            "Top outer corners lack same-height support; all four contact edges, including "
+            "the short sides, each need continuous 670mm support, or a supported centered rectangle")
     if required == 5 and not center_supported:
         violations.append("Five-point support requires contact at the upper pallet center")
     return {
@@ -223,5 +267,6 @@ def evaluate_top_support(surfaces: List[TopSurface], pallet_length: float,
         "support_centroid": centroid, "centroid_offset_mm": offset,
         "reference_max_x_span_mm": max_x_span, "reference_max_y_span_mm": max_y_span,
         "multi_corner_boxes": multi_corner_boxes, "contact_short_side_mm": short_side,
-        "long_edge_exception": exception
+        "long_edge_exception": exception,
+        "centered_rectangle": list(centered_rectangle) if not violations else []
     }
