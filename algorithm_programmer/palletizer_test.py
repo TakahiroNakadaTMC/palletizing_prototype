@@ -239,8 +239,7 @@ class MixedFittingDepthTests(unittest.TestCase):
         ]
         specs, rows = resolve_box_specs(rows, models, self.lids)
         def balance(boxes):
-            return (sum(box.box_id in ("SHALLOW_TEST", "DEEP_TEST") for box in boxes),
-                    len(boxes))
+            return (sum(box.box_id in ("SHALLOW_TEST", "DEEP_TEST") for box in boxes),)
 
         engine = Palletizer(specs, PalletSpec(max_height=500), placement_balance_score=balance)
         lower = specs[("TP331", self.lid_id)]
@@ -585,14 +584,80 @@ class SingleLayerPatternTests(unittest.TestCase):
         self.assertEqual(summary["bounding_box"]["y_span"], 1005.0)
         self.assertTrue(summary["is_valid"])
 
-    def test_more_boxes_outrank_higher_occupancy(self) -> None:
+    def test_gap_free_intermediate_layer_outranks_even_layer_counts(self) -> None:
         box = replace(self.box, width=335.0, length=335.0, height=102.5)
-        result = Palletizer({box.id: box}, PalletSpec(
-            max_x_span=1005.0, max_y_span=1005.0)).run(
-                "count_first", [{"box_id": box.id, "count": 10}])
-        self.assert_identical_layers(result.boxes, 5, 2)
+        engine = Palletizer({box.id: box}, PalletSpec(
+            max_x_span=1005.0, max_y_span=1005.0))
+        result = engine.run("gap_first", [{"box_id": box.id, "count": 10}])
+        layer_counts = [sum(box.layer_index == index for box in result.boxes)
+                        for index in sorted({box.layer_index for box in result.boxes})]
+        self.assertEqual(layer_counts, [6, 4])
+        self.assertEqual(engine._intermediate_layer_gaps(result.boxes), [])
         self.assertEqual(result.unplaced_boxes, [])
         self.assertEqual(result.summary["top_support"]["corners_supported"], [True] * 4)
+
+    def test_intermediate_gap_free_layout_outranks_one_more_box(self) -> None:
+        box = replace(self.box, width=335.0, length=335.0, height=102.5)
+        engine = Palletizer({box.id: box}, PalletSpec(
+            length=1005.0, width=1005.0, max_x_span=1005.0, max_y_span=1005.0))
+        full_grid = {"boxes": [
+            {"x": (cell % 3) * 335.0, "y": (cell // 3) * 335.0,
+             "w": 335.0, "l": 335.0, "rot": 0}
+            for cell in range(9)
+        ]}
+        five_points = {"boxes": [
+            {"x": x, "y": y, "w": 335.0, "l": 335.0, "rot": 0}
+            for x, y in ((0, 0), (670, 0), (0, 670), (670, 670), (335, 335))
+        ]}
+        gap_free = engine._single_pattern_boxes(box, full_grid)
+        gapful = []
+        for layer_index, z in ((0, 0.0), (1, 92.5)):
+            for placed in engine._single_pattern_boxes(box, five_points):
+                placed.layer_index = layer_index
+                placed.z = z
+                gapful.append(placed)
+
+        self.assertEqual(len(gap_free), 9)
+        self.assertEqual(len(gapful), 10)
+        self.assertTrue(engine.calculate_summary(gap_free)["is_valid"])
+        self.assertTrue(engine.calculate_summary(gapful)["is_valid"])
+        self.assertEqual(engine._intermediate_layer_gaps(gap_free), [])
+        self.assertEqual(len(engine._intermediate_layer_gaps(gapful)), 1)
+        self.assertGreater(engine._single_candidate_score(gap_free),
+                           engine._single_candidate_score(gapful))
+
+    def test_intermediate_box_sized_gap_is_reported_but_top_layer_is_ignored(self) -> None:
+        box = replace(self.box, width=335.0, length=335.0, height=102.5)
+        engine = Palletizer({box.id: box}, PalletSpec(
+            length=1005.0, width=1005.0, max_x_span=1005.0, max_y_span=1005.0))
+        pattern = {
+            "boxes": [
+                {"x": x, "y": y, "w": 335.0, "l": 335.0, "rot": 0}
+                for x, y in ((0, 0), (670, 0), (0, 670), (670, 670), (335, 335))
+            ]
+        }
+        boxes = []
+        for layer_index, z in ((0, 0.0), (1, 92.5)):
+            for placed in engine._single_pattern_boxes(box, pattern):
+                placed.layer_index = layer_index
+                placed.z = z
+                boxes.append(placed)
+
+        gaps = engine._intermediate_layer_gaps(boxes)
+        self.assertEqual(len(gaps), 1)
+        self.assertEqual(gaps[0]["layer_index"], 0)
+        summary = engine.calculate_summary(boxes)
+        self.assertEqual(len([warning for warning in summary["warnings"]
+                              if "段目の箱の並び内" in warning]), 1)
+        report = PalletizeValidator(
+            {box.id: asdict(box)}, {"": {"type": "NONE", "fit_type": "なし"}}
+        ).validate_geometry_data({
+            "test_name": "intermediate_gap_warning",
+            "coordinate_reference": "combined_footprint_min_xy_top_z",
+            "pallet": asdict(engine.pallet),
+            "boxes": [placed.to_dict() for placed in engine.assign_loading_orders(boxes)],
+        })
+        self.assertTrue(report["is_pass"], report["violations"])
 
     def test_lower_height_outranks_higher_occupancy(self) -> None:
         box = replace(self.box, width=335.0, length=670.0)

@@ -218,6 +218,46 @@ class CatalogCalculationTests(unittest.TestCase):
         report = self.independently_validate(result)
         self.assertTrue(report["is_pass"], report["violations"])
 
+    def test_aisin_4_m10_places_seven_lidded_boxes_under_seven_lidless_boxes(self):
+        case = self.catalog["cases"]["test_cases"]["aisin_4_m10"]
+        result = self.calculate(case)
+        self.assert_quantities(result, case)
+        self.assertEqual(result["placed_boxes_count"], 14)
+        self.assertEqual(result["unplaced_boxes_count"], 0)
+        self.assertTrue(result["summary"]["is_valid"])
+
+        layers = {
+            layer: [box for box in result["boxes"] if box["layer_index"] == layer]
+            for layer in (0, 1)
+        }
+        self.assertEqual([len(layers[layer]) for layer in (0, 1)], [7, 7])
+        self.assertEqual({box["lid_id"] for box in layers[0]}, {"TP34蓋(IC)"})
+        self.assertEqual({box["lid_id"] for box in layers[1]}, {"無蓋"})
+        for boxes in layers.values():
+            self.assertEqual(Counter(box["rotation"] for box in boxes), {0: 4, 90: 3})
+
+        report = self.independently_validate(result)
+        self.assertTrue(report["is_pass"], report["violations"])
+
+    def test_nok_mixed_cases_prefer_gap_free_intermediate_layers(self):
+        expected = {
+            "nok_m20": (19, 8, 2),
+            "nok_p20": (27, 12, 3),
+        }
+        for name, (placed_count, unplaced_count, expected_layer_count) in expected.items():
+            with self.subTest(case=name):
+                case = self.catalog["cases"]["test_cases"][name]
+                result = self.calculate(case)
+                self.assertEqual(result["placed_boxes_count"], placed_count)
+                self.assertEqual(result["unplaced_boxes_count"], unplaced_count)
+                layer_counts = Counter(box["layer_index"] for box in result["boxes"])
+                self.assertEqual(len(layer_counts), expected_layer_count)
+                self.assertFalse(any("段目の箱の並び内" in warning
+                                     for warning in result["summary"]["warnings"]))
+                self.assert_quantities(result, case)
+                independent = self.independently_validate(result)
+                self.assertTrue(independent["is_pass"], independent["violations"])
+
     def test_single_layer_mixes_different_heights_with_valid_top_support(self):
         data = copy.deepcopy(self.catalog)
         case = copy.deepcopy(data["cases"]["test_cases"]["aisin_4"])

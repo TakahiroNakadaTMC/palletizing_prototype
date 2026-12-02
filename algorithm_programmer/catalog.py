@@ -91,8 +91,7 @@ def run_catalog_case(
         placed_groups = dict(zip(group_keys, group_counts))
         allocation = _allocate_balanced_part_counts(group_parts, quantities, placed_groups)
         ordered_rates = tuple(Fraction(allocation[p], quantities[p]) for p in quantities)
-        total_placed = sum(group_counts)
-        return tuple(sorted(ordered_rates)) + ordered_rates + (Fraction(total_placed, 1),)
+        return tuple(sorted(ordered_rates)) + ordered_rates
 
     def placement_balance_score(boxes: List[PlacedBox]) -> Tuple[Fraction, ...]:
         placed_groups = Counter((box.box_id, box.lid_id) for box in boxes)
