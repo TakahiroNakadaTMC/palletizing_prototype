@@ -28,7 +28,7 @@ model: <各エージェントに最適なモデル>
 各エージェントの責務に基づき、以下の最小権限でツールを割り当てている。
 
 | エージェント | `tools` | 割り当て理由 |
-|---|---|---|
+| --- | --- | --- |
 | `orchestrator` | `read`, `edit`, `search`, `execute`, `agent`, `todo` | 全ディレクトリ監視、README更新、他サブエージェント呼び出し（`agent`）、進捗管理（`todo`）が責務 |
 | `box-research` | `read`, `edit`, `search`, `web`, `execute` | JIS/メーカー仕様のWeb調査（`web`）＋`box_research/`へのDB書き込みが責務 |
 | `algorithm-research` | `read`, `edit`, `search`, `web`, `execute` | 論文・OSS実装のWeb調査（`web`）＋`algorithm_research/proposal.md`作成が責務 |
@@ -46,61 +46,69 @@ model: <各エージェントに最適なモデル>
 タスクの複雑さに応じて、各エージェントに以下のモデルを割り当てている。
 
 | エージェント | `model` | 割り当て理由 |
-|---|---|---|
-| `orchestrator` | `claude-sonnet-5` | 全体統括・計画立案・複数エージェントへの指示判断など高度な汎用推論が必要 |
-| `box-research` | `gpt-5.4-mini` | JIS/メーカー仕様の定型調査とJSON DB化。構造化された比較的軽量なタスク |
-| `algorithm-research` | `claude-opus-5` | 複数アルゴリズム候補の比較検討・数理モデル設計など、最も高度な推論が必要 |
-| `test-programmer` | `gpt-5.4-mini` | パターン化されたテストケース（単載/混載/境界値）の生成。定型作業 |
+| --- | --- | --- |
+| `orchestrator` | `claude-sonnet-5.5` | 全体統括・計画立案・複数エージェントへの指示判断など高度な汎用推論が必要 |
+| `box-research` | `claude-haiku-5.5` | JIS/メーカー仕様の定型調査とJSON DB化。構造化された比較的軽量なタスク |
+| `algorithm-research` | `claude-opus-5.5` | 複数アルゴリズム候補の比較検討・数理モデル設計など、最も高度な推論が必要 |
+| `test-programmer` | `claude-haiku-5.5` | パターン化されたテストケース（単載/混載/境界値）の生成。定型作業 |
 | `algorithm-programmer` | `gpt-5.3-codex` | パレタイズエンジンのコア実装（コーディング特化モデル） |
 | `visualizer` | `gpt-5.3-codex` | 3D/2D可視化ツール（Three.js/Plotly）の実装（コーディング特化モデル） |
-| `tester` | `gemini-3.5-flash` | テスト実行・結果収集という機械的作業。軽量・高速モデルで十分 |
-| `supervisor` | `claude-sonnet-5` | 10項目の制約を厳格に検証する品質ゲート。高い精度と一貫性が必要 |
+| `tester` | `gemini-3.8-flash` | テスト実行・結果収集という機械的作業。軽量・高速モデルで十分 |
+| `supervisor` | `claude-sonnet-5.5` | 10項目の制約を厳格に検証する品質ゲート。高い精度と一貫性が必要 |
 
 ## 利用可能なエージェント
 
 ### 1. orchestrator
+
 **ファイル:** `orchestrator.agent.md`
 **説明:** ループエンジニアリング全体の進行管理・次工程判定・自律サイクルの統括
 
 プロジェクト全体の進捗を管理し、次のフェーズを判断し、自律的なエンジニアリングループを調整する。
 
 ### 2. algorithm-programmer
+
 **ファイル:** `algorithm-programmer.agent.md`
 **説明:** パレタイズアルゴリズムの実装・改善と制約充足の検証
 
 パレタイズアルゴリズムを実装・改善し、制約充足を検証する。
 
 ### 3. algorithm-research
+
 **ファイル:** `algorithm-research.agent.md`
 **説明:** パレタイズアルゴリズム候補調査・比較・最適方式の提案
 
 アルゴリズム候補を調査・比較し、最適な方式を提案する。
 
 ### 4. box-research
+
 **ファイル:** `box-research.agent.md`
 **説明:** パレタイズ対象箱の仕様調査・データベース構築
 
 パレタイズ対象箱の仕様を調査し、データベースを構築する。
 
 ### 5. supervisor
+
 **ファイル:** `supervisor.agent.md`
 **説明:** パレタイズ結果の制約違反検証・品質監視・改善指示
 
 パレタイズ結果の制約違反を検証し、品質を監視し、改善指示を出す。
 
 ### 6. test-programmer
+
 **ファイル:** `test-programmer.agent.md`
 **説明:** テストケース設計・テストデータ生成・投入パターン作成
 
 テストケースを設計し、様々な投入パターンのテストデータを生成する。
 
 ### 7. tester
+
 **ファイル:** `tester.agent.md`
 **説明:** テストケース実行・シミュレーション・結果収集・エラー報告
 
 テストケースを実行し、シミュレーションを行い、結果を収集・エラーを報告する。
 
 ### 8. visualizer
+
 **ファイル:** `visualizer.agent.md`
 **説明:** パレタイズ結果の3D/2D可視化・ビューアツール開発
 
@@ -111,17 +119,20 @@ model: <各エージェントに最適なモデル>
 GitHub Copilot CLI で以下のいずれかの方法により呼び出せます：
 
 1. **`/agent` コマンドで選択**
-   ```
+
+   ```text
    /agent orchestrator
    ```
 
 2. **`@<name>` によるメンション呼び出し**
-   ```
+
+   ```text
    @box-research TP-461系の箱仕様を調査してください
    ```
 
 ## 最終更新
 
+2026-12-03 - 一覧から外れていたモデル指定を更新（`algorithm-research`: `claude-opus-5.5`、`box-research` / `test-programmer`: `claude-haiku-5.5`、`tester`: `gemini-3.8-flash`）。`orchestrator` / `supervisor` は `claude-sonnet-5.5` へ更新。
 2026-09-22 - 各エージェントのタスク特性に基づき、frontmatterに `model` を割り当て。
 2026-09-22 - 各エージェントの責務に基づき、frontmatterに `tools` を最小権限で割り当て。
 2026-09-22 - `.github/prompts/*.prompt.md` から複製した際に残っていた不正な `argument-hint` frontmatterを削除し、`.agent.md` として正式なフォーマットに修正。

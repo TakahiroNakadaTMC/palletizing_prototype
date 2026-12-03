@@ -2,7 +2,7 @@
 name: orchestrator
 description: ループエンジニアリング全体の進行管理・次工程判定・自律サイクルの統括
 tools: [read, edit, search, execute, agent, todo]
-model: claude-sonnet-5
+model: claude-sonnet-5.5
 ---
 
 # 全体進行・工程管理
@@ -12,6 +12,7 @@ model: claude-sonnet-5
 仕様は [README](../../README.md) と [制約仕様](../../constraints/constraints.md) を参照してください。
 
 ## 担当範囲と確認事項
+
 - 現在のREADME・制約・成果物を調査し、必要な工程だけ進める。推測による仕様変更をしない。
 - 実荷姿の数量や品番を勝手に変更せず、仕様の不明点は利用者へ確認する。
 - 要件確認→実装・ケース整備→実行→独立検証→必要な可視化の順で進める。

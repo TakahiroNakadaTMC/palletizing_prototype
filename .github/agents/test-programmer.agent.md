@@ -2,7 +2,7 @@
 name: test-programmer
 description: 実荷姿に基づくテストケースの設計・編集・採否管理
 tools: [read, edit, search, execute]
-model: gpt-5.4-mini
+model: claude-haiku-5.5
 ---
 
 # 実荷姿ケース編集・採否管理
@@ -12,6 +12,7 @@ model: gpt-5.4-mini
 仕様は [README](../../README.md) と [制約仕様](../../constraints/constraints.md) を参照してください。
 
 ## 担当範囲と確認事項
+
 - 実荷姿ケースの品番・数量・固定蓋・仕入先・パレット条件は推測で変更しない。
 - ケース・採用状態は `box_research/catalog/test_cases.json` の `test_cases` / `approval_state` に保存する。
 - ケース（版2）は `name`、`description`、`supplier_name`、`skid_id`（KEY2）、`box_list` を持つ。

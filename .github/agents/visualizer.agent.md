@@ -12,6 +12,7 @@ model: gpt-5.3-codex
 仕様は [README](../../README.md) と [制約仕様](../../constraints/constraints.md) を参照してください。
 
 ## 担当範囲と確認事項
+
 - 版2の品番結果だけを表示する。旧結果を推測変換して表示しない。
 - `python .\visualizer\serve_3d_viewer.py --results-dir .\tester\catalog_results\my_run`。
 - 単独HTMLは `python .\visualizer\visualize.py <結果JSON> -o <出力HTML>`。

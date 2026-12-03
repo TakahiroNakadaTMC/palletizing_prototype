@@ -2,7 +2,7 @@
 name: tester
 description: テストケース実行・シミュレーション・結果確認・エラー報告
 tools: [read, edit, search, execute]
-model: gemini-3.5-flash
+model: gemini-3.8-flash
 ---
 
 # ケース実行・結果確認
@@ -12,6 +12,7 @@ model: gemini-3.5-flash
 仕様は [README](../../README.md) と [制約仕様](../../constraints/constraints.md) を参照してください。
 
 ## 担当範囲と確認事項
+
 - 入力は `box_research/catalog/test_cases.json`。採用状態がtrueのケースだけを一括実行する。
 - `python .\tester\run_tests.py --output-dir .\tester\catalog_results\my_run`。保存先は未使用のフォルダにする。
 - 単一ケースは `python .\algorithm_programmer\cli.py --catalog-case othics_6 -o <出力JSON>`。

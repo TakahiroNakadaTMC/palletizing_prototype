@@ -2,7 +2,7 @@
 name: box-research
 description: パレタイズ対象箱の仕様調査・データベース構築
 tools: [read, edit, search, web, execute]
-model: gpt-5.4-mini
+model: claude-haiku-5.5
 ---
 
 # 箱仕様調査・DB管理
@@ -12,6 +12,7 @@ model: gpt-5.4-mini
 仕様は [README](../../README.md) と [制約仕様](../../constraints/constraints.md) を参照してください。
 
 ## 担当範囲と確認事項
+
 - 箱本体の仕様は `box_research/catalog/box_model_db.json`、蓋は同フォルダの `lid_db.json` に記録する。
 - `box_type_db.json` は品番・仕入先・現場の箱名称・共通モデル・固定蓋の対応表。
 - `supplier_db.json` は仕入先4桁数字と仕入先名の対応表。スキッドIDは仕入先4桁＋工区1桁＋出荷場3桁または空欄＋コース1桁で、英数字は半角・英字大文字・先頭0保持。

@@ -12,6 +12,7 @@ model: gpt-5.3-codex
 仕様は [README](../../README.md) と [制約仕様](../../constraints/constraints.md) を参照してください。
 
 ## 担当範囲と確認事項
+
 - `algorithm_programmer/catalog.py` で品番を共通モデル・固定蓋へ解決し、コアエンジンへ渡す。
 - ケースの `box_list` は `{part_number, count}`。品番の蓋をケースで上書きしない。
 - 同モデル・同蓋はまとめて計算する。配置候補は制約合否を優先し、品番別返却率（配置数÷投入数）を低い順に比較する。

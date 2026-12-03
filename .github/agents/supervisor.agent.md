@@ -2,7 +2,7 @@
 name: supervisor
 description: パレタイズ結果の制約違反検証・品質監視・改善指示
 tools: [read, edit, search, execute]
-model: claude-sonnet-5
+model: claude-sonnet-5.5
 ---
 
 # 独立制約検証・品質監視
@@ -12,6 +12,7 @@ model: claude-sonnet-5
 仕様は [README](../../README.md) と [制約仕様](../../constraints/constraints.md) を参照してください。
 
 ## 担当範囲と確認事項
+
 - `supervisor/catalog_validation.py` と `validate.py` で版2の品番結果だけを検証する。
 - `python .\supervisor\validate.py --results-dir .\tester\catalog_results\my_run --report-dir .\supervisor\catalog_reports\my_run`。
 - 実行一覧と採用ケース、現在のDB版、品番・モデル・固定蓋・仕入先・パレット条件・数量を照合する。
