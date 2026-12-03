@@ -265,6 +265,7 @@
     "SPT59000": "サンバケット#59N",
     "SM000004": "SNコンテナーB#9-3"
   },
+  "lid_name_history": {},
   "case_assignments": [
     {
       "case_file": "aisin.json",

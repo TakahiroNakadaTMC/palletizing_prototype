@@ -80,8 +80,10 @@ def validate_catalog_databases(parts: Dict[str, Any], models: Dict[str, Any],
         for key in ("length", "width", "height", "fitting_depth", "rib_thickness"):
             _finite_dimension(model, key, model_id,
                               allow_zero=key in ("fitting_depth", "rib_thickness"))
-        if model["length"] < model["width"] or model["fitting_depth"] >= model["height"]:
-            raise ValueError(model_id + ": L/Wまたは嵌合深さと高さの関係が不正です")
+        if model["length"] < model["width"]:
+            raise ValueError(model_id + ": 長さLは幅W以上にしてください")
+        if model["fitting_depth"] >= model["height"]:
+            raise ValueError(model_id + ": 嵌合深さは高さより小さくしてください")
         if (isinstance(model.get("top_support_points"), bool)
                 or not isinstance(model.get("top_support_points"), int)
                 or model["top_support_points"] not in (4, 5)):

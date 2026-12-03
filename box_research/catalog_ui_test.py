@@ -172,9 +172,36 @@ async function save() {
   await ready();
   assert(d.querySelectorAll('[data-tab]').length === 6, 'six DB tabs including skids and suppliers');
   assert(el('table-body').textContent.includes('00001'), 'part table');
+  assert(getComputedStyle(d.querySelector('td.actions')).display === 'flex', 'operation buttons use a flexible wrapping layout');
   tab('models');
-  assert([...d.querySelectorAll('tbody tr')].map(row => row.dataset.recordId).join(',') === 'MODEL-2,MODEL-10,MODEL-A', 'model table uses natural model-name order');
-  assert(Object.keys((await catalog()).models).join(',') === 'MODEL-A,MODEL-10,MODEL-2', 'display sorting does not change stored model order');
+  assert(getComputedStyle(d.querySelector('td.actions')).display === 'flex', 'model tab operation buttons also use the flexible wrapping layout');
+  assert([...d.querySelectorAll('tbody tr')].map(row => row.dataset.recordId).join(',') ===
+    'MODEL-TP-A,MODEL-TP-C,MODEL-TP-B,MODEL-NONTP-D,MODEL-2,MODEL-10,MODEL-A',
+    'model table sorts by type (TP before NON_TP), then L, W, H, then natural ID order');
+  assert(Object.keys((await catalog()).models).join(',') ===
+    'MODEL-A,MODEL-10,MODEL-2,MODEL-TP-A,MODEL-TP-B,MODEL-TP-C,MODEL-NONTP-D',
+    'display sorting does not change stored model order');
+  rowButton('MODEL-NONTP-D','編集');
+  assert([...d.querySelectorAll('[name="compatible_lids"]')].map(input => input.value).join(',') ===
+    'LID-SORT-TP-C,LID-SORT-TP-A,LID-SORT-TP-B,LID-SORT-OTHER,LID-A',
+    'compatible-lid checklist sorts by type, L, W, then natural ID order and excludes 無蓋');
+  click('cancel-edit');
+  tab('lids');
+  assert([...d.querySelectorAll('tbody tr')].map(row => row.dataset.recordId).join(',') ===
+    'NO-LID,LID-SORT-TP-C,LID-SORT-TP-A,LID-SORT-TP-B,LID-SORT-OTHER,LID-A',
+    'lid table sorts by type (無蓋, then TP, then 非TP), then L, W, then natural ID order');
+  assert(Object.keys((await catalog()).lids).join(',') ===
+    'NO-LID,LID-A,LID-SORT-TP-A,LID-SORT-TP-B,LID-SORT-TP-C,LID-SORT-OTHER',
+    'display sorting does not change stored lid order');
+  tab('parts'); click('add');
+  assert([...el('field-box_model_id').options].map(option => option.value).join(',') ===
+    'MODEL-TP-A,MODEL-TP-C,MODEL-TP-B,MODEL-NONTP-D,MODEL-2,MODEL-10,MODEL-A',
+    'part editor model dropdown uses the same sort order as the model table');
+  change('box_model_id', 'MODEL-NONTP-D');
+  assert([...el('field-lid_id').options].map(option => option.value).join(',') ===
+    'NO-LID,LID-SORT-TP-C,LID-SORT-TP-A,LID-A',
+    'part editor fixed-lid dropdown lists only compatible lids, sorted by the same rule');
+  click('cancel-edit');
   tab('suppliers');
   assert(row('0001') && row('0001').textContent.includes('Supplier A'), 'fixture mapping listed');
   click('add'); field('id','０００２'); field('supplier_name','Supplier B'); submit();
@@ -196,6 +223,12 @@ async function save() {
   tab('models'); click('add');
   field('id', 'ｻﾝﾎﾞｯｸｽ＃９９');
   for (const [k,v] of Object.entries({length:300,width:400,height:150,fitting_depth:5,rib_thickness:10})) field(k,v);
+  submit();
+  assert(el('editor').open && el('form-error').textContent.includes('長さLは幅W以上'), 'reversed model dimensions rejected at confirm time');
+  field('length', 500); field('fitting_depth', 200);
+  submit();
+  assert(el('editor').open && el('form-error').textContent.includes('嵌合深さは高さより小さく'), 'invalid fitting depth rejected at confirm time');
+  field('fitting_depth', 5); field('width', 0);
   submit(); assert(!el('editor').open, 'model form confirmed');
   tab('parts'); tab('models');
   assert(row('サンボックス#99'), 'normalized ID and unsaved tab preservation');
@@ -203,14 +236,32 @@ async function save() {
   await until(() => el('feedback').className === 'error' && !el('reload').disabled, 'invalid dimensions must show error');
   assert(el('dirty').textContent.includes('未保存'), 'failed save retains drafts');
   rowButton('サンボックス#99', '編集');
-  field('length', 500); field('description', 'line one\nline two');
+  field('width', 400); field('description', 'line one\nline two');
   field('aliases', 'ｻﾝﾎﾞｯｸｽ342B\nTP-342B'); submit();
   await save();
   assert(row('サンボックス#99').textContent.includes('サンボックス342B')
     && row('サンボックス#99').textContent.includes('TP-342B'), 'model aliases saved and listed');
   tab('lids'); click('add');
-  field('id','テスト蓋'); field('length',500); field('width',400); field('thickness',10);
+  assert(![...el('field-type').options].some(option => option.value === 'NONE'), 'new lid type options exclude 無蓋');
+  field('id','テスト蓋'); field('length',400); field('width',500); field('thickness',10);
+  submit();
+  assert(el('editor').open && el('form-error').textContent.includes('長さLは幅W以上'), 'reversed lid dimensions rejected at confirm time');
+  field('length',500); field('width',400);
   submit(); await save();
+  rowButton('テスト蓋','編集');
+  assert(![...el('field-type').options].some(option => option.value === 'NONE'), 'editing a non-無蓋 lid still excludes 無蓋 from type options');
+  click('cancel-edit');
+  rowButton('NO-LID','編集');
+  assert(el('field-type').disabled && el('field-type').value === 'NONE' && el('field-type').options.length === 1,
+    '無蓋 type is locked to a single disabled option');
+  assert(el('field-fit_type').disabled && el('field-length').disabled && el('field-width').disabled && el('field-thickness').disabled,
+    '無蓋 fit type and dimensions are locked');
+  assert(!el('field-name').disabled && !el('field-color').disabled && !el('field-description').disabled,
+    '無蓋 name/color/description remain editable');
+  field('description','蓋を使用しない場合（更新確認）'); submit(); await save();
+  assert(row('NO-LID').textContent.includes('蓋を使用しない場合（更新確認）'), '無蓋 description can still be edited');
+  assert((await catalog()).lids['NO-LID'].type === 'NONE' && (await catalog()).lids['NO-LID'].length === 0,
+    '無蓋 type and dimensions remain unchanged after editing cosmetic fields');
   tab('models'); rowButton('サンボックス#99','編集');
   const compatible = [...d.querySelectorAll('[name="compatible_lids"]')].find(input => input.value === 'テスト蓋');
   compatible.checked = true; submit(); await save();
@@ -240,6 +291,15 @@ async function save() {
   tab('models'); rowButton('変更後モデル','編集');
   assert(el('field-id').disabled, 'existing model ID cannot be edited directly');
   click('cancel-edit');
+  tab('lids');
+  let lidConfirmation = '';
+  w.prompt = () => '変更後蓋';
+  w.confirm = text => { lidConfirmation = text; return true; };
+  rowButton('テスト蓋', '名前変更');
+  await until(() => Boolean(row('変更後蓋')) && !el('reload').disabled, 'lid rename failed');
+  assert(lidConfirmation.includes('00010') && lidConfirmation.includes('変更後モデル'), 'lid rename impact shows part and model');
+  tab('parts'); assert(row('00010').textContent.includes('変更後蓋'), 'lid rename updates part reference');
+  tab('models'); assert(row('変更後モデル').textContent.includes('変更後蓋'), 'lid rename updates model compatible_lids');
   tab('pallets'); assert(!el('add').disabled && el('table-body').textContent.includes('標準'), 'pallet view');
   click('add'); field('id','PALLET-UI'); field('model','UI pallet');
   field('length',900); field('width',1100); field('height',125); field('suppliers','Supplier A\nNITTAN');
@@ -351,7 +411,7 @@ async function save() {
   const count = d.querySelector('[aria-label="00010の数量"]');
   assert(count, 'all skid candidate parts rendered as quantity inputs');
   count.value='3'; count.dispatchEvent(new w.Event('input',{bubbles:true}));
-  assert(el('line-list').textContent.includes('変更後モデル') && el('line-list').textContent.includes('テスト蓋'), 'automatic box/lid display');
+  assert(el('line-list').textContent.includes('変更後モデル') && el('line-list').textContent.includes('変更後蓋'), 'automatic box/lid display');
   assert(el('line-summary').textContent.includes('選択品番数: 1') && el('line-summary').textContent.includes('箱数合計: 3'), 'case quantity summary');
   submit(); await save();
   assert(row('ui_case').textContent.includes('00010'), 'new case saved');
@@ -489,6 +549,23 @@ class CatalogBrowserTest(CatalogFixture, unittest.TestCase):
         model = data["models"]["MODEL-A"]
         for model_id in ("MODEL-10", "MODEL-2"):
             data["models"][model_id] = dict(model, id=model_id)
+        # Sort-order fixtures: vary type/L/W/H (models) and type/L/W (lids) so the
+        # display-order rule (type -> L -> W -> H -> ID) can be exercised beyond
+        # the plain ID tie-break covered by MODEL-10/MODEL-2 above.
+        data["models"]["MODEL-TP-A"] = dict(model, id="MODEL-TP-A", type="TP",
+                                             length=300, width=100, height=50, compatible_lids=[])
+        data["models"]["MODEL-TP-B"] = dict(model, id="MODEL-TP-B", type="TP",
+                                             length=400, width=300, height=100, compatible_lids=[])
+        data["models"]["MODEL-TP-C"] = dict(model, id="MODEL-TP-C", type="TP",
+                                             length=400, width=300, height=50, compatible_lids=[])
+        data["models"]["MODEL-NONTP-D"] = dict(
+            model, id="MODEL-NONTP-D", type="NON_TP", length=200, width=150, height=80,
+            compatible_lids=["LID-SORT-TP-C", "LID-SORT-TP-A", "LID-A"])
+        lid = data["lids"]["LID-A"]
+        data["lids"]["LID-SORT-TP-A"] = dict(lid, id="LID-SORT-TP-A", type="TP", length=400, width=100)
+        data["lids"]["LID-SORT-TP-B"] = dict(lid, id="LID-SORT-TP-B", type="TP", length=400, width=300)
+        data["lids"]["LID-SORT-TP-C"] = dict(lid, id="LID-SORT-TP-C", type="TP", length=200, width=150)
+        data["lids"]["LID-SORT-OTHER"] = dict(lid, id="LID-SORT-OTHER", type="OTHER", length=50, width=40)
         save_catalog(self.root, data, revision)
 
     def test_real_browser_editing_workflow(self):
@@ -567,7 +644,10 @@ class CatalogBrowserTest(CatalogFixture, unittest.TestCase):
             self.assertEqual(data["parts"]["00010"]["box_model_id"], "変更後モデル")
             self.assertEqual(data["models"]["変更後モデル"]["aliases"], ["サンボックス342B", "TP-342B"])
             self.assertNotIn("ui_case", data["cases"]["test_cases"])
-            self.assertIn("テスト蓋", data["lids"])
+            self.assertIn("変更後蓋", data["lids"])
+            self.assertNotIn("テスト蓋", data["lids"])
+            self.assertEqual(data["parts"]["00010"]["lid_id"], "変更後蓋")
+            self.assertEqual(data["migration"]["lid_name_history"]["テスト蓋"], "変更後蓋")
         finally:
             if connection:
                 connection.close()

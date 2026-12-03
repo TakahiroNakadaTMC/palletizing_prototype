@@ -243,6 +243,24 @@ class CatalogHttpTest(CatalogFixture, unittest.TestCase):
             **payload, "confirmation": plan["confirmation"]})[0], 200)
         self.assertEqual(self.read_catalog()["parts"]["00001"]["box_model_id"], "MODEL-B")
 
+    def test_lid_rename_requires_confirmed_plan(self):
+        payload = {"collection": "lids", "old_name": self.lid_id, "new_name": "LID-B"}
+        before = self.snapshot()
+        status, _, plan = self.request("POST", "/api/catalog/rename-preview", payload)
+        self.assertEqual(status, 200)
+        self.assertEqual(plan["affected_parts"], ["00001"])
+        self.assertEqual(plan["affected_models"], [self.model_id])
+        self.assertEqual(plan["affected_cases"], ["case.json"])
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(self.request("POST", "/api/catalog/rename", {
+            **payload, "confirmation": "invalid"})[0], 400)
+        self.assertEqual(self.request("POST", "/api/catalog/rename", {
+            **payload, "confirmation": plan["confirmation"]})[0], 200)
+        saved = self.read_catalog()
+        self.assertEqual(saved["parts"]["00001"]["lid_id"], "LID-B")
+        self.assertEqual(saved["models"][self.model_id]["compatible_lids"], ["LID-B"])
+        self.assertEqual(saved["lid_name_history"], {self.lid_id: "LID-B"})
+
     def test_regular_api_rejects_coordinated_rename_and_bypass_fields(self):
         data = self.read_catalog()
         before = self.snapshot()

@@ -5,7 +5,8 @@ from pathlib import Path
 from typing import Any
 
 from box_research.catalog_store import (
-    load_catalog, preview_model_rename, preview_skid_changes, rename_model, save_catalog,
+    load_catalog, preview_lid_rename, preview_model_rename, preview_skid_changes,
+    rename_lid, rename_model, save_catalog,
 )
 
 ASSETS = {
@@ -50,6 +51,7 @@ def handle_catalog(handler: Any, root: Path, method: str, path: str) -> bool:
                 **{key: data[key] for key in ("parts", "models", "lids", "cases", "skids", "suppliers")},
                 "revision": revision, "pallets": data["pallets"]["pallets"],
                 "model_name_history": data["migration"]["model_name_history"],
+                "lid_name_history": data["migration"]["lid_name_history"],
                 "phase": data["migration"]["phase"],
             })
             return True
@@ -101,10 +103,18 @@ def handle_catalog(handler: Any, root: Path, method: str, path: str) -> bool:
                 data["pallets"]["pallets"] = payload["pallets"]
             save_catalog(root, data, revision, payload.get("confirmation"), payload.get("skid_renames"))
         elif path == "/api/catalog/rename-preview":
-            _reply(handler, 200, preview_model_rename(root, payload["old_name"], payload["new_name"]))
+            collection = payload.get("collection", "models")
+            if collection not in ("models", "lids"):
+                raise ValueError("対象は共通モデルまたは蓋を指定してください")
+            preview = preview_lid_rename if collection == "lids" else preview_model_rename
+            _reply(handler, 200, preview(root, payload["old_name"], payload["new_name"]))
             return True
         else:
-            rename_model(root, payload["old_name"], payload["new_name"], payload["confirmation"])
+            collection = payload.get("collection", "models")
+            if collection not in ("models", "lids"):
+                raise ValueError("対象は共通モデルまたは蓋を指定してください")
+            rename = rename_lid if collection == "lids" else rename_model
+            rename(root, payload["old_name"], payload["new_name"], payload["confirmation"])
         _reply(handler, 200, {"status": "ok", "message": "保存が完了しました"})
     except (ValueError, KeyError, TypeError, AttributeError) as error:
         handler.log_error("Catalog request rejected: %s", error)

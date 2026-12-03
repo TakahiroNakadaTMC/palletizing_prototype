@@ -9,7 +9,7 @@
   const hints = {
     parts: '品番ごとに仕入先・箱名称・共通箱モデル・固定蓋を管理します。品番は文字列です。',
     models: '共通モデル名が表示名とIDを兼ねます。別称は1行に1件登録でき、品番のモデル選択肢にも表示されますが計算仕様は変わりません。名前変更は「名前変更」から関連品番・ケースを確認して行います。',
-    lids: '蓋の仕様と嵌め方を管理します。使用中の蓋は削除できません。蓋IDの変更はこの段階では行いません。',
+    lids: '蓋の仕様と嵌め方を管理します。使用中の蓋は削除できません。名前変更は「名前変更」から関連品番・モデル・ケースを確認して行います。',
     pallets: 'パレット型番・本体寸法・利用可能な仕入先を管理します。使用中のパレットは削除できません。標準パレットは固定です。',
     skids: 'スキッド・仕入先・使用可能なパレット・荷山上限・候補品番を管理します。変更は影響確認後に保存されます。',
     suppliers: '4桁の仕入先と仕入先名の対応を管理します。番号の変更は削除して新規登録してください。名前の修正は影響を確認して保存します。',
@@ -36,6 +36,12 @@
       : state.dirty.size ? `未保存: ${[...state.dirty].map(key => titles[key]).join('、')}` : '保存済み';
     const id = $('field-id');
     if (id && state.editing?.id && state.tab !== 'skids') id.disabled = true;
+    if (state.tab === 'lids' && state.editing?.record?.type === 'NONE') {
+      for (const key of ['type', 'fit_type', 'length', 'width', 'thickness']) {
+        const lockedInput = $(`field-${key}`);
+        if (lockedInput) lockedInput.disabled = true;
+      }
+    }
   }
   function mark(key) { state.dirty.add(key); controls(); }
   async function api(path, payload) {
@@ -81,6 +87,23 @@
       return `${row.part_number} / ${part?.box_name ?? '品番なし'} × ${row.count}`;
     }).join('、');
   }
+  const MODEL_TYPE_ORDER = { TP: 0, NON_TP: 1 };
+  const LID_TYPE_ORDER = { NONE: 0, TP: 1, OTHER: 2 };
+  const idOrder = (left, right) => left.localeCompare(right, undefined, { numeric: true, sensitivity: 'base' });
+  const typeRank = (table, type) => table[type] ?? Object.keys(table).length;
+  function sortedEntries(collection, typeOrder, dimensionKeys) {
+    return Object.entries(collection).sort(([leftId, left], [rightId, right]) => {
+      const rank = typeRank(typeOrder, left.type) - typeRank(typeOrder, right.type);
+      if (rank) return rank;
+      for (const key of dimensionKeys) {
+        const diff = left[key] - right[key];
+        if (diff) return diff;
+      }
+      return idOrder(leftId, rightId);
+    });
+  }
+  const sortedModelEntries = models => sortedEntries(models, MODEL_TYPE_ORDER, ['length', 'width', 'height']);
+  const sortedLidEntries = lids => sortedEntries(lids, LID_TYPE_ORDER, ['length', 'width']);
   function columns(id, record) {
     switch (state.tab) {
       case 'parts': return [id, record.supplier_name, record.box_name, record.box_model_id, record.lid_id];
@@ -119,12 +142,9 @@
     $('table-body').replaceChildren();
     const query = $('search').value.toLowerCase();
     let visible = 0;
-    const entries = Object.entries(records());
-    if (state.tab === 'models') {
-      entries.sort(([left], [right]) => left.localeCompare(right, undefined, {
-        numeric: true, sensitivity: 'base'
-      }));
-    }
+    const entries = state.tab === 'models' ? sortedModelEntries(records())
+      : state.tab === 'lids' ? sortedLidEntries(records())
+      : Object.entries(records());
     for (const [id, record] of entries) {
       const values = columns(id, record);
       if (!values.join(' ').toLowerCase().includes(query)) continue;
@@ -139,13 +159,13 @@
         approved.addEventListener('change', () => { state.data.cases.approval_state[id] = approved.checked; mark('cases'); });
         td.append(approved); tr.append(td);
       }
-      const td = node('td');
+      const td = node('td', null, { className: 'actions' });
       if (state.tab !== 'pallets' || !record.standard) {
         const edit = node('button', '編集', { type: 'button' });
         edit.addEventListener('click', () => openEditor(id)); td.append(edit);
-        if (state.tab === 'models') {
+        if (state.tab === 'models' || state.tab === 'lids') {
           const rename = node('button', '名前変更', { type: 'button' });
-          rename.addEventListener('click', () => renameModel(id)); td.append(rename);
+          rename.addEventListener('click', () => renameRecord(state.tab, id)); td.append(rename);
         }
         const remove = node('button', '削除', { type: 'button' });
         remove.addEventListener('click', () => removeRecord(id)); td.append(remove);
@@ -192,17 +212,18 @@
     if (caseMode) delete state.data.cases.approval_state[id];
     mark(state.tab); render();
   }
-  async function renameModel(id) {
+  async function renameRecord(collection, id) {
     if (state.dirty.size) { feedback('名前変更の前に、未保存の編集を保存するか再読み込みしてください。', true); return; }
-    const name = prompt('新しい共通モデル名を入力してください。関連品番もまとめて変更します。', id);
+    const label = collection === 'lids' ? '蓋' : '共通モデル';
+    const name = prompt(`新しい${label}名を入力してください。関連する参照もまとめて変更します。`, id);
     if (name === null) return;
     await busy(async () => {
-      const plan = await api('/rename-preview', { old_name: id, new_name: name });
+      const plan = await api('/rename-preview', { collection, old_name: id, new_name: name });
       if (plan.revision !== state.data.revision) throw new Error('別の画面で更新されています。再読み込みして再確認してください。');
-      const message = `${plan.old_name} → ${plan.new_name}\n関連品番: ${plan.affected_parts.join('、') || 'なし'}\n互換・使用蓋: ${plan.affected_lids.join('、') || 'なし'}\n関連ケース: ${plan.affected_cases.join('、') || 'なし'}\n\n対応付けもまとめて保存します。変更しますか？`;
+      const message = `${plan.old_name} → ${plan.new_name}\n関連品番: ${plan.affected_parts.join('、') || 'なし'}\n${collection === 'lids' ? `関連モデル: ${plan.affected_models.join('、') || 'なし'}` : `互換・使用蓋: ${plan.affected_lids.join('、') || 'なし'}`}\n関連ケース: ${plan.affected_cases.join('、') || 'なし'}\n\n対応付けもまとめて保存します。変更しますか？`;
       if (!confirm(message)) return;
       await api('/rename', { ...plan, confirmation: plan.confirmation });
-      await load(); feedback('モデル名と関連品番を保存しました。');
+      await load(); feedback(`${label}名と関連する参照を保存しました。`);
     });
   }
   function field(key, label, type, value, options = []) {
@@ -220,7 +241,7 @@
     return Object.keys(collection).map(id => [id, id]);
   }
   function modelOptions(models) {
-    return Object.entries(models).map(([id, model]) => {
+    return sortedModelEntries(models).map(([id, model]) => {
       const aliases = model.aliases || [];
       return [id, aliases.length ? `${id}（別称: ${aliases.join('、')}）` : id];
     });
@@ -250,7 +271,7 @@
       field('module_ratio', 'モジュール比（未設定なら空白）', 'text', record.module_ratio);
       const compatible = node('fieldset'); compatible.append(node('legend', '互換蓋（装着できる蓋）'));
       const list = node('div', null, { className: 'check-list' });
-      for (const lid of Object.values(state.data.lids).filter(lid => lid.type !== 'NONE')) {
+      for (const [, lid] of sortedLidEntries(state.data.lids).filter(([, lid]) => lid.type !== 'NONE')) {
         const label = node('label'); label.append(node('input', null, {
           type: 'checkbox', name: 'compatible_lids', value: lid.id, checked: (record.compatible_lids || []).includes(lid.id)
         }), document.createTextNode(lid.id)); list.append(label);
@@ -259,9 +280,16 @@
       field('aliases', '別称（1行に1件）', 'textarea', (record.aliases || []).join('\n'));
       field('description', '説明', 'textarea', record.description);
     } else if (state.tab === 'lids') {
-      field('type', '規格', 'select', record.type || 'TP', [['TP', 'TP'], ['OTHER', '非TP'], ['NONE', '無蓋']]);
-      for (const [key, label] of [['length', '長さ L'], ['width', '幅 W'], ['thickness', '装着時の高さ増加']]) field(key, label + ' (mm)', 'number', record[key]);
+      const isNoneLid = record.type === 'NONE';
+      const typeOptions = isNoneLid ? [['NONE', '無蓋']] : [['TP', 'TP'], ['OTHER', '非TP']];
+      field('type', '規格', 'select', record.type || 'TP', typeOptions);
+      for (const [key, label] of [['length', '長さ L'], ['width', '幅 W'], ['thickness', '装着時の高さ増加']]) {
+        field(key, label + ' (mm)', 'number', record[key]);
+      }
       field('fit_type', '嵌め方', 'select', record.fit_type || '内嵌め', ['内嵌め', '外嵌め', 'なし'].map(text => [text, text]));
+      if (isNoneLid) {
+        $('fields').append(node('p', '無蓋（蓋を使用しない扱い）は規格・嵌め方・寸法を変更できません。名称・色・説明のみ編集できます。', { className: 'muted' }));
+      }
       field('name', '名称・用途', 'text', record.name);
       field('color', '色', 'text', record.color);
       field('description', '説明', 'textarea', record.description);
@@ -288,7 +316,7 @@
     const input = $('field-lid_id');
     const previous = typeof preferred === 'string' ? preferred : input.value;
     input.replaceChildren();
-    for (const lid of Object.values(state.data.lids)) {
+    for (const [, lid] of sortedLidEntries(state.data.lids)) {
       if (lid.type === 'NONE' || model?.compatible_lids.includes(lid.id)) input.append(node('option', lid.id, { value: lid.id }));
     }
     if ([...input.options].some(option => option.value === previous)) input.value = previous;
@@ -483,6 +511,11 @@
         record.compatible_lids = [...$('fields').querySelectorAll('[name="compatible_lids"]:checked')].map(input => input.value);
         record.top_support_points = Number(record.top_support_points);
         record.module_ratio = record.module_ratio || null;
+        if (record.length < record.width) throw new Error('箱モデルの長さLは幅W以上にしてください');
+        if (record.fitting_depth >= record.height) throw new Error('箱モデルの嵌合深さは高さより小さくしてください');
+      }
+      if (state.tab === 'lids') {
+        if (record.length < record.width) throw new Error('蓋の長さLは幅W以上にしてください');
       }
       if (state.tab === 'pallets') {
         if (!record.suppliers.length) throw new Error('利用可能な仕入先を1件以上入力してください');

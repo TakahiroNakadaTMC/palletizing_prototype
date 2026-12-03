@@ -128,6 +128,13 @@ def validate_catalog(data: Dict[str, Any]) -> None:
         if (not isinstance(old, str) or not old or old in data["models"]
                 or not isinstance(current, str) or current not in data["models"]):
             raise ValueError("モデル名変更履歴の参照先が不正です")
+    lid_history = migration.get("lid_name_history")
+    if not isinstance(lid_history, dict):
+        raise ValueError("蓋名変更履歴がありません")
+    for old, current in lid_history.items():
+        if (not isinstance(old, str) or not old or old in data["lids"]
+                or not isinstance(current, str) or current not in data["lids"]):
+            raise ValueError("蓋名変更履歴の参照先が不正です")
     validate_pallet_database(data["pallets"])
     pallets = copy.deepcopy(data["pallets"])
     for pallet in pallets["pallets"].values():
@@ -231,7 +238,7 @@ def preview_skid_changes(root: Path, skids: Optional[Dict[str, Any]],
 
 
 def _save_catalog(root: Path, data: Dict[str, Any], expected_revision: Optional[str],
-                  rename: Optional[Tuple[str, str]] = None,
+                  rename: Optional[Tuple[str, str, str]] = None,
                   confirmation: Optional[str] = None,
                   skid_renames: Optional[Dict[str, str]] = None) -> str:
     normalized = normalize_catalog(data)
@@ -269,12 +276,17 @@ def _save_catalog(root: Path, data: Dict[str, Any], expected_revision: Optional[
             record_skid_changes(current, normalized, renames)
             if rename is None:
                 if normalized["migration"] != current["migration"]:
-                    raise ValueError("移行情報・モデル名変更履歴は通常保存で変更できません")
-                removed = set(current["models"]) - set(normalized["models"])
-                if any(part["box_model_id"] in removed for part in current["parts"].values()):
+                    raise ValueError("移行情報・名前変更履歴は通常保存で変更できません")
+                removed_models = set(current["models"]) - set(normalized["models"])
+                if any(part["box_model_id"] in removed_models for part in current["parts"].values()):
                     raise ValueError("使用中のモデルは通常保存で削除・名前変更できません。名前変更は確認画面から行ってください")
-            elif normalized != normalize_catalog(_renamed_catalog(current, *rename)):
-                raise ValueError("確認したモデル名変更以外の変更は保存できません")
+                removed_lids = set(current["lids"]) - set(normalized["lids"])
+                if (any(part["lid_id"] in removed_lids for part in current["parts"].values())
+                        or any(lid in removed_lids for model in current["models"].values()
+                              for lid in model["compatible_lids"])):
+                    raise ValueError("使用中の蓋は通常保存で削除・名前変更できません。名前変更は確認画面から行ってください")
+            elif normalized != normalize_catalog(_renamed_collection_catalog(current, *rename)):
+                raise ValueError("確認した名前変更以外の変更は保存できません")
             validate_catalog(normalized)
             _check_new_cases(current, normalized, renames)
         for key, path in paths.items():
@@ -323,55 +335,98 @@ def _save_catalog(root: Path, data: Dict[str, Any], expected_revision: Optional[
         lock.unlink()
 
 
-def preview_model_rename(root: Path, old_name: str, new_name: str) -> Dict[str, Any]:
-    """関連品番・ケースを表示し、確認後の保存に必要な照合番号を発行する。"""
+def _preview_rename(root: Path, collection: str, old_name: str, new_name: str) -> Dict[str, Any]:
+    """関連品番・（蓋ならモデルも）・ケースを表示し、確認後の保存に必要な照合番号を発行する。"""
     data, revision = load_catalog(root)
     old, new = normalize_id(old_name), normalize_id(new_name)
-    if old not in data["models"]:
-        raise ValueError("変更元のモデルがありません: " + old)
+    history_key = "model_name_history" if collection == "models" else "lid_name_history"
+    label = "モデル" if collection == "models" else "蓋"
+    if old not in data[collection]:
+        raise ValueError("変更元の" + label + "がありません: " + old)
     if not new or old == new:
-        raise ValueError("変更後は異なる空でないモデル名を指定してください")
-    if new in data["models"] or new in data["migration"]["model_name_history"]:
-        raise ValueError("変更後の名前は既存モデルまたは旧名称と重複しています: " + new)
-    parts = sorted(part_id for part_id, part in data["parts"].items()
-                   if part["box_model_id"] == old)
+        raise ValueError("変更後は異なる空でない" + label + "名を指定してください")
+    if new in data[collection] or new in data["migration"][history_key]:
+        raise ValueError("変更後の名前は既存" + label + "または旧名称と重複しています: " + new)
+    if collection == "models":
+        parts = sorted(part_id for part_id, part in data["parts"].items()
+                       if part["box_model_id"] == old)
+    else:
+        parts = sorted(part_id for part_id, part in data["parts"].items()
+                       if part["lid_id"] == old)
     cases = sorted(case_id + ".json" for case_id, case in data.get("cases", {}).get(
         "test_cases", {}).items()
         if any(row["part_number"] in parts for row in case["box_list"]))
-    lids = sorted(set(data["models"][old]["compatible_lids"])
-                  | {data["parts"][part]["lid_id"] for part in parts})
-    plan = dict(old_name=old, new_name=new, revision=revision,
-                affected_parts=parts, affected_cases=cases, affected_lids=lids)
+    plan = dict(collection=collection, old_name=old, new_name=new, revision=revision,
+                affected_parts=parts, affected_cases=cases)
+    if collection == "models":
+        plan["affected_lids"] = sorted(set(data["models"][old]["compatible_lids"])
+                                       | {data["parts"][part]["lid_id"] for part in parts})
+    else:
+        plan["affected_models"] = sorted(model_id for model_id, model in data["models"].items()
+                                         if old in model["compatible_lids"])
     plan["confirmation"] = hashlib.sha256(_encoded(plan)).hexdigest()
     return plan
 
 
-def _renamed_catalog(data: Dict[str, Any], old: str, new: str) -> Dict[str, Any]:
+def preview_model_rename(root: Path, old_name: str, new_name: str) -> Dict[str, Any]:
+    """関連品番・ケースを表示し、確認後の保存に必要な照合番号を発行する。"""
+    return _preview_rename(root, "models", old_name, new_name)
+
+
+def preview_lid_rename(root: Path, old_name: str, new_name: str) -> Dict[str, Any]:
+    """関連品番・モデル・ケースを表示し、確認後の保存に必要な照合番号を発行する。"""
+    return _preview_rename(root, "lids", old_name, new_name)
+
+
+def _renamed_collection_catalog(data: Dict[str, Any], collection: str, old: str, new: str) -> Dict[str, Any]:
     data = copy.deepcopy(data)
-    record = data["models"].pop(old)
+    record = data[collection].pop(old)
     record["id"] = new
-    data["models"][new] = record
-    for part in data["parts"].values():
-        if part["box_model_id"] == old:
-            part["box_model_id"] = new
-    for previous, current in list(data["migration"]["model_name_history"].items()):
+    data[collection][new] = record
+    history_key = "model_name_history" if collection == "models" else "lid_name_history"
+    if collection == "models":
+        for part in data["parts"].values():
+            if part["box_model_id"] == old:
+                part["box_model_id"] = new
+    else:
+        for part in data["parts"].values():
+            if part["lid_id"] == old:
+                part["lid_id"] = new
+        for model in data["models"].values():
+            model["compatible_lids"] = [new if lid == old else lid for lid in model["compatible_lids"]]
+    for previous, current in list(data["migration"][history_key].items()):
         if current == old:
-            data["migration"]["model_name_history"][previous] = new
-    data["migration"]["model_name_history"][old] = new
+            data["migration"][history_key][previous] = new
+    data["migration"][history_key][old] = new
     return data
 
 
-def rename_model(root: Path, old_name: str, new_name: str, confirmation: str) -> Dict[str, Any]:
-    """確認した案と同じDBに対してのみ、モデル名と全品番参照を一括変更する。"""
-    plan = preview_model_rename(root, old_name, new_name)
+def _renamed_catalog(data: Dict[str, Any], old: str, new: str) -> Dict[str, Any]:
+    return _renamed_collection_catalog(data, "models", old, new)
+
+
+def _rename_collection(root: Path, collection: str, old_name: str, new_name: str,
+                       confirmation: str) -> Dict[str, Any]:
+    plan = _preview_rename(root, collection, old_name, new_name)
     if confirmation != plan["confirmation"]:
         raise ValueError("確認番号が一致しません。変更内容を再確認してください")
     data, revision = load_catalog(root)
     if revision != plan["revision"]:
         raise ValueError("DBが変更されました。再確認してください")
     old, new = plan["old_name"], plan["new_name"]
-    _save_catalog(root, _renamed_catalog(data, old, new), revision, (old, new))
+    _save_catalog(root, _renamed_collection_catalog(data, collection, old, new), revision,
+                 (collection, old, new))
     return plan
+
+
+def rename_model(root: Path, old_name: str, new_name: str, confirmation: str) -> Dict[str, Any]:
+    """確認した案と同じDBに対してのみ、モデル名と全品番参照を一括変更する。"""
+    return _rename_collection(root, "models", old_name, new_name, confirmation)
+
+
+def rename_lid(root: Path, old_name: str, new_name: str, confirmation: str) -> Dict[str, Any]:
+    """確認した案と同じDBに対してのみ、蓋名と品番・モデルの参照を一括変更する。"""
+    return _rename_collection(root, "lids", old_name, new_name, confirmation)
 
 
 def main() -> int:
@@ -384,6 +439,7 @@ def main() -> int:
         command = commands.add_parser(name)
         command.add_argument("old_name")
         command.add_argument("new_name")
+        command.add_argument("--collection", choices=("models", "lids"), default="models")
         if name == "rename":
             command.add_argument("--confirm", required=True)
     args = parser.parse_args()
@@ -397,9 +453,9 @@ def main() -> int:
                       "cases": len(data.get("cases", {}).get("test_cases", {})),
                       "revision": revision, "phase": data["migration"]["phase"]}
         elif args.command == "preview-rename":
-            output = preview_model_rename(ROOT, args.old_name, args.new_name)
+            output = _preview_rename(ROOT, args.collection, args.old_name, args.new_name)
         else:
-            output = rename_model(ROOT, args.old_name, args.new_name, args.confirm)
+            output = _rename_collection(ROOT, args.collection, args.old_name, args.new_name, args.confirm)
         print(json.dumps(output, ensure_ascii=False, indent=2))
         print("品番カタログとケースを検証・更新しました。")
     except (OSError, ValueError, KeyError, TypeError) as error:

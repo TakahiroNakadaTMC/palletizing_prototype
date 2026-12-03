@@ -7,7 +7,8 @@ import unittest
 from unittest.mock import patch
 
 from box_research.catalog_store import (
-    FILES, load_catalog, preview_model_rename, rename_model, save_catalog, validate_catalog,
+    FILES, load_catalog, preview_lid_rename, preview_model_rename, rename_lid, rename_model,
+    save_catalog, validate_catalog,
 )
 from box_research.database_validation import STANDARD_PALLET, STANDARD_PALLET_ID
 from box_research.skid_catalog import skid_snapshot
@@ -60,6 +61,7 @@ class CatalogFixture:
                 },
                 "legacy_model_mapping": {"OLD-MODEL": self.model_id},
                 "model_name_history": {},
+                "lid_name_history": {},
                 "case_assignments": [{
                     "case_file": "removed.json", "row": 1,
                     "part_number": "REMOVED", "count": 99,
@@ -193,6 +195,16 @@ class CatalogStoreTest(CatalogFixture, unittest.TestCase):
                 with self.assertRaises(ValueError):
                     validate_catalog(draft)
 
+    def test_model_length_width_and_fitting_depth_errors_are_distinct(self):
+        draft = copy.deepcopy(self.data)
+        draft["models"][self.model_id].update(length=369, width=370)
+        with self.assertRaisesRegex(ValueError, "長さLは幅W以上にしてください"):
+            validate_catalog(draft)
+        draft = copy.deepcopy(self.data)
+        draft["models"][self.model_id].update(fitting_depth=156, height=156)
+        with self.assertRaisesRegex(ValueError, "嵌合深さは高さより小さくしてください"):
+            validate_catalog(draft)
+
     def test_invalid_dimensions_and_unknown_references_are_rejected(self):
         for field in ("length", "width", "height", "fitting_depth", "rib_thickness"):
             for value in (True, "1", None, -1, float("nan"), float("inf")):
@@ -262,6 +274,28 @@ class CatalogStoreTest(CatalogFixture, unittest.TestCase):
         self.assertEqual(saved["migration"]["model_name_history"],
                          {self.model_id: "MODEL-C", "MODEL-B": "MODEL-C"})
 
+    def test_confirmed_lid_rename_tracks_current_references_and_history(self):
+        before = self.snapshot()
+        plan = preview_lid_rename(self.root, self.lid_id, "LID-B")
+        self.assertEqual(plan["affected_parts"], [self.part_id])
+        self.assertEqual(plan["affected_models"], [self.model_id])
+        self.assertEqual(plan["affected_cases"], ["case.json"])
+        self.assertEqual(self.snapshot(), before)
+        with self.assertRaisesRegex(ValueError, "確認番号"):
+            rename_lid(self.root, self.lid_id, "LID-B", "invalid")
+        rename_lid(self.root, self.lid_id, "LID-B", plan["confirmation"])
+        saved, _ = load_catalog(self.root)
+        self.assertEqual(saved["parts"][self.part_id]["lid_id"], "LID-B")
+        self.assertEqual(saved["models"][self.model_id]["compatible_lids"], ["LID-B"])
+        self.assertEqual(saved["migration"]["lid_name_history"], {self.lid_id: "LID-B"})
+        with self.assertRaisesRegex(ValueError, "旧名称"):
+            preview_lid_rename(self.root, "LID-B", self.lid_id)
+        next_plan = preview_lid_rename(self.root, "LID-B", "LID-C")
+        rename_lid(self.root, "LID-B", "LID-C", next_plan["confirmation"])
+        saved, _ = load_catalog(self.root)
+        self.assertEqual(saved["migration"]["lid_name_history"],
+                         {self.lid_id: "LID-C", "LID-B": "LID-C"})
+
     def test_normal_save_protects_history_and_used_model_transitions(self):
         before = self.snapshot()
         draft = copy.deepcopy(self.data)
@@ -285,6 +319,19 @@ class CatalogStoreTest(CatalogFixture, unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "名前変更"):
             save_catalog(self.root, draft, self.revision)
         self.assertEqual(self.snapshot(), before)
+
+    def test_normal_save_protects_used_lid_transitions(self):
+        before = self.snapshot()
+        draft = copy.deepcopy(self.data)
+        lid = draft["lids"].pop(self.lid_id)
+        lid["id"] = "LID-B"
+        draft["lids"]["LID-B"] = lid
+        draft["parts"][self.part_id]["lid_id"] = "LID-B"
+        draft["models"][self.model_id]["compatible_lids"] = ["LID-B"]
+        with self.assertRaisesRegex(ValueError, "名前変更"):
+            save_catalog(self.root, draft, self.revision)
+        self.assertEqual(self.snapshot(), before)
+
 
     def test_normal_save_can_add_and_delete_unused_models(self):
         draft = copy.deepcopy(self.data)
