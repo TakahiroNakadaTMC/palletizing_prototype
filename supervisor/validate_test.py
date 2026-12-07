@@ -109,7 +109,7 @@ class CenteredSupportValidationTests(PalletCaseBuilderMixin, unittest.TestCase):
         for axis in (0, 1):
             for offset, valid in ((167.49, True), (167.5, False), (167.51, False)):
                 with self.subTest(axis=axis, offset=offset):
-                    width, length = (670, 1000) if axis == 0 else (1000, 670)
+                    width, length = (700, 1000) if axis == 0 else (1000, 700)
                     upper = BoxSpec("UPPER", "UPPER", "TP", width, length, 50, 0, 0)
                     center = [600.0, 600.0]
                     center[axis] += offset

@@ -144,7 +144,7 @@ python -m unittest supervisor.catalog_validation_test algorithm_programmer.catal
    四隅が欠ける場合は、接触支持領域の外周の4辺各670 mm以上の連続支持、
    または条件を満たす中央矩形の4辺全体の連続支持が必要。
    四隅支持でも1箱が複数隅を覆う場合は、接触支持領域全体の外接短辺670 mm以上が必要。
-   凸包面積は設定 `max_x_span × max_y_span` の65%以上、面積重心ずれはパレット中心から各設定幅の1/4未満。
+   凸包面積は設定 `max_x_span × max_y_span` の67%以上（中央矩形の矩形面積は65%以上）、面積重心ずれはパレット中心から各設定幅の1/4未満。
    四隅が欠ける場合はさらに各設定幅の1/6未満が必要。
    内部空間を含む凸包で評価し、実荷山外形や実接触面積を分母にしない。パレット中心が支持面凸包の内部に必要）
 5. **天地固定・回転角度制約** (0° / 90° のみ、上下反転・横倒し禁止)
@@ -168,7 +168,7 @@ python -m unittest supervisor.catalog_validation_test algorithm_programmer.catal
   面積・偏りは `support_polygon_area_mm2`、`support_area_ratio`、`support_centroid`、
   `centroid_offset_mm`、`reference_max_x_span_mm` / `reference_max_y_span_mm` に記録する。
   複数隅を支持する実際の箱は `multi_corner_boxes`、接触支持外接短辺は `contact_short_side_mm`。
-  面積65%ちょうどは合格、重心ずれの1/4ちょうどと四隅不足時の1/6ちょうどは不合格。
+  凸包面積67%ちょうど（中央矩形の矩形面積は65%ちょうど）は合格、重心ずれの1/4ちょうどと四隅不足時の1/6ちょうどは不合格。
   保存されたsummaryではなく出力座標と設定から再計算する。
 
 - `report["physical_pallet_height"]`: 解決済み `pallet.height`（パレット本体の物理高さ）

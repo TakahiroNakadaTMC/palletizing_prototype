@@ -9,7 +9,8 @@ Point = Tuple[float, float]
 EPS = 1e-9
 HEIGHT_TOLERANCE_MM = 3.0
 LONG_SUPPORT_MM = 670.0
-MIN_HULL_AREA_RATIO = 0.65
+MIN_HULL_AREA_RATIO = 0.67
+MIN_CENTERED_RECT_AREA_RATIO = 0.65
 MAX_CENTROID_OFFSET_RATIO = 0.25
 MISSING_CORNER_MAX_CENTROID_OFFSET_RATIO = 1.0 / 6.0
 
@@ -127,7 +128,7 @@ def _centered_support_rectangle(rectangles: List[Rect], center: Point,
                                  reverse=True))
     for half_x in candidates[0]:
         for half_y in candidates[1]:
-            if 4.0 * half_x * half_y < MIN_HULL_AREA_RATIO * max_area - EPS:
+            if 4.0 * half_x * half_y < MIN_CENTERED_RECT_AREA_RATIO * max_area - EPS:
                 continue
             rect = (center[0] - half_x, center[1] - half_y,
                     center[0] + half_x, center[1] + half_y)
@@ -222,7 +223,8 @@ def evaluate_top_support(surfaces: List[TopSurface], pallet_length: float,
     violations = []
     if area_ratio < MIN_HULL_AREA_RATIO - EPS:
         violations.append(
-            f"Support hull area ratio {area_ratio:.6f} is below 0.65 of configured maximum footprint")
+            f"Support hull area ratio {area_ratio:.6f} is below {MIN_HULL_AREA_RATIO:g} "
+            "of configured maximum footprint")
     if (offset[0] >= max_x_span * MAX_CENTROID_OFFSET_RATIO - EPS or
             offset[1] >= max_y_span * MAX_CENTROID_OFFSET_RATIO - EPS):
         violations.append(

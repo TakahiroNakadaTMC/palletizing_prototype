@@ -409,8 +409,8 @@ class TopSupportTest(unittest.TestCase):
         self.assertFalse(larger["is_valid"])
         self.assertAlmostEqual(larger["support_area_ratio"], 640000 / (1360 * 1100))
 
-    def test_area_65_percent_inclusive_boundary(self):
-        for height, valid in ((649.99, False), (650, True), (650.01, True)):
+    def test_hull_area_67_percent_inclusive_boundary(self):
+        for height, valid in ((669.99, False), (670, True), (670.01, True)):
             with self.subTest(height=height):
                 y0, y1 = 500 - height / 2, 500 + height / 2
                 boxes = [surface(r, order=i + 1) for i, r in enumerate(
@@ -419,6 +419,13 @@ class TopSupportTest(unittest.TestCase):
                 result = evaluate_top_support(boxes, 1200, 1000, 1000, 1000)
                 self.assertEqual(result["is_valid"], valid)
                 self.assertAlmostEqual(result["support_area_ratio"], height / 1000)
+
+    def test_hull_two_thirds_of_limit_is_rejected(self):
+        boxes = [surface((97.5, 165, 1102.5, 835))]
+        result = evaluate_top_support(boxes, 1200, 1000, 1005, 1005)
+        self.assertAlmostEqual(result["support_area_ratio"], 2 / 3)
+        self.assertFalse(result["is_valid"])
+        self.assertTrue(any("0.67" in item for item in result["violations"]))
 
     def test_centroid_quarter_limit_is_exclusive_in_both_axes(self):
         for axis in (0, 1):
@@ -440,11 +447,11 @@ class TopSupportTest(unittest.TestCase):
                 with self.subTest(axis=axis, distance=distance):
                     center = [600.0, 600.0]
                     center[axis] += distance
-                    top = (center[0] - 335, center[1] - 500,
-                           center[0] + 335, center[1] + 500)
+                    top = (center[0] - 350, center[1] - 500,
+                           center[0] + 350, center[1] + 500)
                     if axis == 1:
-                        top = (center[0] - 500, center[1] - 335,
-                               center[0] + 500, center[1] + 335)
+                        top = (center[0] - 500, center[1] - 350,
+                               center[0] + 500, center[1] + 350)
                     lower = (97.5, 97.5, 1102.5, 1102.5)
                     result = evaluate_top_support(
                         [surface(lower, top=50), surface(top)],
@@ -475,9 +482,9 @@ class TopSupportTest(unittest.TestCase):
         for short_side, valid in ((669.99, False), (670, True)):
             result = evaluate_top_support(
                 [surface((100, 500 - short_side / 2, 1100, 500 + short_side / 2))],
-                1200, 1000, 1000, 1000)
+                1200, 1000, 900, 900)
             self.assertEqual(result["corners_supported"], [True] * 4)
-            self.assertGreater(result["support_area_ratio"], 0.65)
+            self.assertGreater(result["support_area_ratio"], 0.67)
             self.assertEqual(result["multi_corner_boxes"][0]["corner_count"], 4)
             self.assertEqual(result["is_valid"], valid)
 
@@ -640,7 +647,7 @@ class RevisedRealLayoutTests(unittest.TestCase):
         self.assertEqual([sum(b.layer_index == i for b in result.boxes) for i in range(3)],
                          [3, 3, 3])
         self.assertEqual(sum(b["count"] for b in result.unplaced_boxes), 2)
-        self.assertGreaterEqual(result.summary["top_support"]["support_area_ratio"], 0.65)
+        self.assertGreaterEqual(result.summary["top_support"]["support_area_ratio"], 0.67)
 
     def test_narrow_multicorner_real_layouts_are_replaced(self):
         for name, missing in (("nok_2", 1), ("othics_3", 0)):
@@ -652,7 +659,7 @@ class RevisedRealLayoutTests(unittest.TestCase):
                     for i in range(result.summary["total_layers"])
                 ))
                 self.assertEqual(sum(b["count"] for b in result.unplaced_boxes), missing)
-                self.assertGreaterEqual(result.summary["top_support"]["support_area_ratio"], 0.65)
+                self.assertGreaterEqual(result.summary["top_support"]["support_area_ratio"], 0.67)
 
     def test_aisin_3_p10_compact_five_box_pattern(self):
         result, _ = self.run_case("aisin_3_p10")
