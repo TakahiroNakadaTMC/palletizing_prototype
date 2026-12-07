@@ -11,8 +11,7 @@
     "description": "",
     "compatible_lids": [
       "サンボックス#22Bフタ"
-    ],
-    "top_support_points": 4
+    ]
   },
   "NPF33": {
     "id": "NPF33",
@@ -24,8 +23,7 @@
     "rib_thickness": 10,
     "module_ratio": null,
     "description": "",
-    "compatible_lids": [],
-    "top_support_points": 4
+    "compatible_lids": []
   },
   "NPSB3": {
     "id": "NPSB3",
@@ -37,8 +35,7 @@
     "rib_thickness": 9,
     "module_ratio": null,
     "description": "",
-    "compatible_lids": [],
-    "top_support_points": 4
+    "compatible_lids": []
   },
   "S66": {
     "id": "S66",
@@ -50,8 +47,7 @@
     "rib_thickness": 14,
     "module_ratio": null,
     "description": "",
-    "compatible_lids": [],
-    "top_support_points": 4
+    "compatible_lids": []
   },
   "SP129Y01": {
     "id": "SP129Y01",
@@ -65,8 +61,7 @@
     "description": "",
     "compatible_lids": [
       "TP340フタ"
-    ],
-    "top_support_points": 4
+    ]
   },
   "SP3315": {
     "id": "SP3315",
@@ -80,8 +75,7 @@
     "description": "",
     "compatible_lids": [
       "サンボックス330フタ"
-    ],
-    "top_support_points": 4
+    ]
   },
   "SP331V": {
     "id": "SP331V",
@@ -93,8 +87,7 @@
     "rib_thickness": 16,
     "module_ratio": null,
     "description": "",
-    "compatible_lids": [],
-    "top_support_points": 4
+    "compatible_lids": []
   },
   "SP341": {
     "id": "SP341",
@@ -109,8 +102,7 @@
     "compatible_lids": [
       "TP340フタ",
       "サンボックス340フタ"
-    ],
-    "top_support_points": 4
+    ]
   },
   "SP3415": {
     "id": "SP3415",
@@ -124,8 +116,7 @@
     "description": "",
     "compatible_lids": [
       "サンボックス340フタ"
-    ],
-    "top_support_points": 4
+    ]
   },
   "SP342": {
     "id": "SP342",
@@ -139,8 +130,7 @@
     "description": "",
     "compatible_lids": [
       "サンボックス340フタ"
-    ],
-    "top_support_points": 4
+    ]
   },
   "SP3425": {
     "id": "SP3425",
@@ -152,8 +142,7 @@
     "rib_thickness": 16,
     "module_ratio": null,
     "description": "",
-    "compatible_lids": [],
-    "top_support_points": 4
+    "compatible_lids": []
   },
   "SP342501": {
     "id": "SP342501",
@@ -167,8 +156,7 @@
     "description": "",
     "compatible_lids": [
       "TP340フタ"
-    ],
-    "top_support_points": 4
+    ]
   },
   "SP464": {
     "id": "SP464",
@@ -182,8 +170,7 @@
     "description": "",
     "compatible_lids": [
       "サンボックス460フタ"
-    ],
-    "top_support_points": 4
+    ]
   },
   "SP331330": {
     "id": "SP331330",
@@ -197,8 +184,7 @@
     "description": "",
     "compatible_lids": [
       "TP330フタ"
-    ],
-    "top_support_points": 4
+    ]
   },
   "SP332S08": {
     "id": "SP332S08",
@@ -210,8 +196,7 @@
     "rib_thickness": 16,
     "module_ratio": null,
     "description": "",
-    "compatible_lids": [],
-    "top_support_points": 4
+    "compatible_lids": []
   },
   "SP332S09": {
     "id": "SP332S09",
@@ -223,8 +208,7 @@
     "rib_thickness": 16,
     "module_ratio": null,
     "description": "",
-    "compatible_lids": [],
-    "top_support_points": 4
+    "compatible_lids": []
   },
   "SP4625": {
     "id": "SP4625",
@@ -238,8 +222,7 @@
     "description": "",
     "compatible_lids": [
       "TP460フタ"
-    ],
-    "top_support_points": 4
+    ]
   },
   "SP6363B3": {
     "id": "SP6363B3",
@@ -253,8 +236,7 @@
     "description": "",
     "compatible_lids": [
       "TP36蓋"
-    ],
-    "top_support_points": 4
+    ]
   },
   "TP364": {
     "id": "TP364",
@@ -271,7 +253,6 @@
       "サンボックス360フタ",
       "TP36蓋"
     ],
-    "top_support_points": 4,
     "aliases": [
       "TP364F",
       "TP-364L-B"
@@ -287,8 +268,7 @@
     "rib_thickness": 16,
     "module_ratio": null,
     "description": "",
-    "compatible_lids": [],
-    "top_support_points": 4
+    "compatible_lids": []
   },
   "TP331": {
     "id": "TP331",
@@ -305,7 +285,6 @@
       "サンボックス330フタ",
       "TP33蓋(IC)"
     ],
-    "top_support_points": 5,
     "aliases": [
       "サンボックス331B",
       "TP-331B"
@@ -323,8 +302,7 @@
     "description": "",
     "compatible_lids": [
       "TP330フタ"
-    ],
-    "top_support_points": 4
+    ]
   },
   "TP341": {
     "id": "TP341",
@@ -343,7 +321,6 @@
       "TP34蓋(IC)",
       "TP34蓋ロック付き"
     ],
-    "top_support_points": 4,
     "aliases": [
       "サンボックス341B",
       "TP341D"
@@ -371,8 +348,7 @@
       "TP34蓋",
       "TP34蓋(IC)",
       "TP34蓋ロック付き"
-    ],
-    "top_support_points": 4
+    ]
   },
   "TP361": {
     "id": "TP361",
@@ -389,7 +365,6 @@
       "サンボックス360フタ",
       "TP36蓋"
     ],
-    "top_support_points": 4,
     "aliases": [
       "サンボックス361D",
       "TP-361B"
@@ -410,7 +385,6 @@
       "サンボックス360フタ",
       "TP36蓋"
     ],
-    "top_support_points": 4,
     "aliases": [
       "サンボックス362D"
     ]
@@ -427,8 +401,7 @@
     "description": "",
     "compatible_lids": [
       "TP460フタ"
-    ],
-    "top_support_points": 4
+    ]
   },
   "TP464": {
     "id": "TP464",
@@ -444,7 +417,6 @@
       "TP460フタ",
       "サンボックス460フタ"
     ],
-    "top_support_points": 4,
     "aliases": [
       "TP464LJ",
       "TP-464L"
@@ -459,8 +431,7 @@
     "fitting_depth": 5,
     "rib_thickness": 15,
     "module_ratio": null,
-    "compatible_lids": [],
-    "top_support_points": 4
+    "compatible_lids": []
   },
   "NS80858": {
     "id": "NS80858",
@@ -471,8 +442,7 @@
     "fitting_depth": 10,
     "rib_thickness": 15,
     "module_ratio": null,
-    "compatible_lids": [],
-    "top_support_points": 4
+    "compatible_lids": []
   },
   "パンコン特大型深": {
     "id": "パンコン特大型深",
@@ -484,8 +454,7 @@
     "rib_thickness": 16,
     "module_ratio": null,
     "description": "",
-    "compatible_lids": [],
-    "top_support_points": 4
+    "compatible_lids": []
   },
   "サンボックス#22G": {
     "id": "サンボックス#22G",
@@ -499,8 +468,7 @@
     "description": "",
     "compatible_lids": [
       "サンボックス#22Bフタ"
-    ],
-    "top_support_points": 4
+    ]
   },
   "サンボックス#26-2B": {
     "id": "サンボックス#26-2B",
@@ -512,8 +480,7 @@
     "rib_thickness": 17,
     "module_ratio": null,
     "description": "",
-    "compatible_lids": [],
-    "top_support_points": 4
+    "compatible_lids": []
   },
   "サンボックス#10-5": {
     "id": "サンボックス#10-5",
@@ -528,7 +495,6 @@
     "compatible_lids": [
       "#10-5"
     ],
-    "top_support_points": 4,
     "aliases": []
   },
   "サンボックス#20B": {
@@ -543,8 +509,7 @@
     "description": "",
     "compatible_lids": [
       "サンボックス#20"
-    ],
-    "top_support_points": 4
+    ]
   },
   "サンボックス#26-2": {
     "id": "サンボックス#26-2",
@@ -558,8 +523,7 @@
     "description": "",
     "compatible_lids": [
       "サンボックス#26"
-    ],
-    "top_support_points": 4
+    ]
   },
   "ばんじゅうP-S2": {
     "id": "ばんじゅうP-S2",
@@ -571,8 +535,7 @@
     "rib_thickness": 10,
     "module_ratio": null,
     "description": "",
-    "compatible_lids": [],
-    "top_support_points": 4
+    "compatible_lids": []
   },
   "RB-23": {
     "id": "RB-23",
@@ -586,8 +549,7 @@
     "description": "",
     "compatible_lids": [
       "RB36・23"
-    ],
-    "top_support_points": 4
+    ]
   },
   "F-Box112": {
     "id": "F-Box112",
@@ -600,7 +562,6 @@
     "module_ratio": null,
     "description": "",
     "compatible_lids": [],
-    "top_support_points": 4,
     "aliases": []
   },
   "サンボックスNS20B-2": {
@@ -613,8 +574,7 @@
     "rib_thickness": 16,
     "module_ratio": null,
     "description": "",
-    "compatible_lids": [],
-    "top_support_points": 4
+    "compatible_lids": []
   },
   "サンボックス#20C": {
     "id": "サンボックス#20C",
@@ -628,8 +588,7 @@
     "description": "",
     "compatible_lids": [
       "サンボックス#14C"
-    ],
-    "top_support_points": 4
+    ]
   },
   "TP461.5": {
     "id": "TP461.5",
@@ -645,7 +604,6 @@
       "TP460フタ",
       "サンボックス460フタ"
     ],
-    "top_support_points": 4,
     "aliases": []
   },
   "TP331.5": {
@@ -662,7 +620,6 @@
       "TP330フタ",
       "TP33蓋(IC)"
     ],
-    "top_support_points": 4,
     "aliases": [
       "サンボックス331.5"
     ]
@@ -684,7 +641,6 @@
       "TP34蓋(IC)",
       "TP34蓋ロック付き"
     ],
-    "top_support_points": 4,
     "aliases": [
       "サンボックス341.5",
       "TP341.5D"
@@ -702,8 +658,7 @@
     "description": "",
     "compatible_lids": [
       "TP340フタ"
-    ],
-    "top_support_points": 4
+    ]
   },
   "サンボックス#24B": {
     "id": "サンボックス#24B",
@@ -716,7 +671,6 @@
     "module_ratio": null,
     "description": "",
     "compatible_lids": [],
-    "top_support_points": 4,
     "aliases": [
       "サンボックス#24-B"
     ]
@@ -731,8 +685,7 @@
     "rib_thickness": 16,
     "module_ratio": null,
     "description": "",
-    "compatible_lids": [],
-    "top_support_points": 4
+    "compatible_lids": []
   },
   "サンボックス#K-10": {
     "id": "サンボックス#K-10",
@@ -745,7 +698,6 @@
     "module_ratio": null,
     "description": "",
     "compatible_lids": [],
-    "top_support_points": 4,
     "aliases": [
       "サンボックスK-10"
     ]
@@ -764,7 +716,6 @@
       "PC-7110P",
       "RB41"
     ],
-    "top_support_points": 4,
     "aliases": []
   },
   "サンバケット#56N-2": {
@@ -778,7 +729,6 @@
     "module_ratio": null,
     "description": "",
     "compatible_lids": [],
-    "top_support_points": 4,
     "aliases": []
   },
   "サンボックス#6": {
@@ -791,8 +741,7 @@
     "rib_thickness": 13,
     "module_ratio": null,
     "description": "",
-    "compatible_lids": [],
-    "top_support_points": 4
+    "compatible_lids": []
   },
   "サンバケット#59N": {
     "id": "サンバケット#59N",
@@ -805,7 +754,6 @@
     "module_ratio": null,
     "description": "",
     "compatible_lids": [],
-    "top_support_points": 4,
     "aliases": [
       "バケット#59N"
     ]
@@ -821,7 +769,6 @@
     "module_ratio": null,
     "description": "",
     "compatible_lids": [],
-    "top_support_points": 4,
     "aliases": []
   }
 }

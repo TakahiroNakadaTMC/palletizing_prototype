@@ -84,10 +84,6 @@ def validate_catalog_databases(parts: Dict[str, Any], models: Dict[str, Any],
             raise ValueError(model_id + ": 長さLは幅W以上にしてください")
         if model["fitting_depth"] >= model["height"]:
             raise ValueError(model_id + ": 嵌合深さは高さより小さくしてください")
-        if (isinstance(model.get("top_support_points"), bool)
-                or not isinstance(model.get("top_support_points"), int)
-                or model["top_support_points"] not in (4, 5)):
-            raise ValueError(model_id + ": 支持点数は4または5です")
         compatible = model.get("compatible_lids")
         if (not isinstance(compatible, list)
                 or any(not isinstance(item, str) or item not in lids for item in compatible)

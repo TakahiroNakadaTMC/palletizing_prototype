@@ -30,7 +30,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(BASE_DIR)
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
-from constraints.top_support import TopSurface, evaluate_top_support, required_support_points
+from constraints.top_support import TopSurface, evaluate_top_support
 
 # 荷姿制約パラメータの既定値 (constraints/constraints.md より、PalletSpecの既定値と同一)
 # パレットは6項目のみ: 物理寸法(length/width/height)と荷山上限(max_x_span/max_y_span/max_height)。
@@ -686,14 +686,9 @@ class PalletizeValidator:
         surfaces = []
         for box, bounds in zip(boxes, footprint_bounds):
             box_id = box["box_id"]
-            try:
-                points = required_support_points(box_id, self.box_db.get(box_id, {}))
-            except ValueError as exc:
-                violations.append(str(exc))
-                continue
             bottom = box["position"]["z"]
             surfaces.append(TopSurface(box["order"], box_id, bounds, bottom,
-                                       bottom + box["dimensions"]["height"], points))
+                                       bottom + box["dimensions"]["height"]))
         top_support = evaluate_top_support(surfaces, pallet_x_length, pallet_y_width,
                                            max_x_span, max_y_span)
         violations.extend(top_support["violations"])

@@ -122,14 +122,11 @@ class Palletizer:
         shift_x, shift_y = self._centered_shift(boxes) if centered and boxes else (0.0, 0.0)
         surfaces = []
         for box in boxes:
-            spec = self._get_box_spec(box.box_id, box.lid_id)
-            if spec is None:
-                raise ValueError(f"配置箱の仕様が見つかりません: {box.box_id}/{box.lid_id}")
             surfaces.append(TopSurface(
                 box.order, box.box_id,
                 (box.footprint_min_x + shift_x, box.footprint_min_y + shift_y,
                  box.max_x + shift_x, box.max_y + shift_y),
-                box.z, box.top_z, spec.required_top_support_points
+                box.z, box.top_z
             ))
         return evaluate_top_support(surfaces, self.pallet.length, self.pallet.width,
                                     self.pallet.max_x_span, self.pallet.max_y_span)
@@ -308,16 +305,6 @@ class Palletizer:
             )
             if pinwheel is not None:
                 candidate_patterns.append(pinwheel)
-        if len(boxes) >= 5:
-            for fw, fl, rotation in ((footprint_w, footprint_l, 0),
-                                     (footprint_l, footprint_w, 90)):
-                if 3 * fw <= self.pallet.max_x_span + 1e-9 and 3 * fl <= self.pallet.max_y_span + 1e-9:
-                    candidate_patterns.append({
-                        "type": "five_points", "x_span": 3 * fw, "y_span": 3 * fl,
-                        "boxes": [{"x": x, "y": y, "w": fw, "l": fl, "rot": rotation}
-                                  for x, y in ((0, 0), (2 * fw, 0), (0, 2 * fl),
-                                               (2 * fw, 2 * fl), (fw, fl))]
-                    })
 
         best: List[PlacedBox] = []
         best_score = None
@@ -671,9 +658,6 @@ class Palletizer:
         first_layers.sort(key=lambda layer: self._mixed_layer_candidate_score([], layer), reverse=True)
 
         layouts = [self._palletize_mixed_layout(box_pool, envelope)]
-        for first_layer, _ in self._three_by_three_support_candidates(
-                box_pool, 0.0, 0, [], envelope):
-            layouts.append(self._palletize_mixed_layout(box_pool, envelope, first_layer))
         for first_layer in first_layers[:MIXED_LAYER_SEARCH_WIDTH]:
             layouts.append(self._palletize_mixed_layout(box_pool, envelope, first_layer))
         if height_groups > 1:
@@ -991,143 +975,6 @@ class Palletizer:
             coverage,
             -spread,
         )
-
-    def _three_by_three_support_candidates(
-        self,
-        pool: List[BoxSpec],
-        base_z: float,
-        layer_idx: int,
-        placed_so_far: List[PlacedBox],
-        envelope: Dict[str, float],
-        individual_z: bool = False,
-    ) -> List[Tuple[List[PlacedBox], List[BoxSpec]]]:
-        specs: Dict[Tuple[str, str], BoxSpec] = {}
-        counts = Counter(box.pool_key for box in pool)
-        for box in pool:
-            specs.setdefault(box.pool_key, box)
-        lower_boxes = (list(placed_so_far) if individual_z else
-                       [box for box in placed_so_far if box.z < base_z - 1e-3]) if layer_idx > 0 else []
-        candidates = []
-
-        def finish_candidate(layer: List[PlacedBox]) -> None:
-            if not self._centered_pallet_support_is_valid(placed_so_far + layer):
-                return
-            remaining_counts = Counter(counts)
-            for box in layer:
-                remaining_counts[(box.box_id, box.lid_id)] -= 1
-            remaining = []
-            for box in pool:
-                if remaining_counts[box.pool_key] > 0:
-                    remaining.append(box)
-                    remaining_counts[box.pool_key] -= 1
-            candidates.append((layer, remaining))
-
-        for spec in specs.values():
-            width, length = spec.footprint_width, spec.footprint_length
-            if 3 * width > envelope["x_span"] + 1e-9 or 3 * length > envelope["y_span"] + 1e-9:
-                continue
-            if spec.required_top_support_points == 5 and counts[spec.pool_key] >= 9:
-                layer = []
-                for cell in range(9):
-                    placed = self._try_place_at(
-                        (cell % 3) * width, (cell // 3) * length, spec, 0, layer,
-                        envelope["x_span"], envelope["y_span"], base_z, layer_idx, lower_boxes,
-                        individual_z=individual_z)
-                    if placed is None:
-                        layer = []
-                        break
-                    layer.append(placed)
-                if len(layer) == 9:
-                    finish_candidate(layer)
-
-            if spec.required_top_support_points != 5 or counts[spec.pool_key] < 5:
-                continue
-            for filler in specs.values():
-                if filler.pool_key == spec.pool_key or counts[filler.pool_key] <= 0:
-                    continue
-                orientations = []
-                for rotation, fill_width, fill_length in (
-                        (0, filler.footprint_width, filler.footprint_length),
-                        (90, filler.footprint_length, filler.footprint_width)):
-                    if ((abs(2 * fill_width - width) <= 1e-9 and
-                         abs(fill_length - length) <= 1e-9) or
-                            (abs(fill_width - width) <= 1e-9 and
-                             abs(2 * fill_length - length) <= 1e-9)):
-                        orientations.append((rotation, fill_width, fill_length))
-                if not orientations:
-                    continue
-                rotation, fill_width, fill_length = orientations[0]
-                if counts[spec.pool_key] >= 5:
-                    layer = []
-                    valid = True
-                    for cell in (0, 2, 4, 6, 8):
-                        placed = self._try_place_at(
-                            (cell % 3) * width, (cell // 3) * length, spec, 0, layer,
-                            envelope["x_span"], envelope["y_span"], base_z, layer_idx, lower_boxes,
-                            individual_z=individual_z)
-                        if placed is None:
-                            valid = False
-                            break
-                        layer.append(placed)
-                    fill_count = min(counts[filler.pool_key], 8)
-                    for cell in (1, 3, 5, 7):
-                        cell_x, cell_y = (cell % 3) * width, (cell // 3) * length
-                        for half in range(min(2, fill_count)):
-                            x = cell_x + (half * fill_width
-                                          if abs(2 * fill_width - width) <= 1e-9 else 0)
-                            y = cell_y + (half * fill_length
-                                          if abs(2 * fill_length - length) <= 1e-9 else 0)
-                            placed = self._try_place_at(
-                                x, y, filler, rotation, layer, envelope["x_span"],
-                                envelope["y_span"], base_z, layer_idx, lower_boxes,
-                                individual_z=individual_z)
-                            if placed is None:
-                                valid = False
-                                break
-                            layer.append(placed)
-                        fill_count -= min(2, fill_count)
-                        if fill_count == 0 or not valid:
-                            break
-                    if valid and len(layer) > 5:
-                        finish_candidate(layer)
-
-                if counts[spec.pool_key] < 6 or counts[filler.pool_key] < 6:
-                    continue
-                for extra_cell in (1, 3, 5, 7):
-                    large_cells = {0, 2, 4, 6, 8, extra_cell}
-                    layer = []
-                    valid = True
-                    for cell in sorted(large_cells):
-                        placed = self._try_place_at(
-                            (cell % 3) * width, (cell // 3) * length, spec, 0, layer,
-                            envelope["x_span"], envelope["y_span"], base_z, layer_idx, lower_boxes,
-                            individual_z=individual_z)
-                        if placed is None:
-                            valid = False
-                            break
-                        layer.append(placed)
-                    if not valid:
-                        continue
-                    for cell in sorted(set(range(9)) - large_cells):
-                        cell_x, cell_y = (cell % 3) * width, (cell // 3) * length
-                        for half in range(2):
-                            x = cell_x + (half * fill_width
-                                          if abs(2 * fill_width - width) <= 1e-9 else 0)
-                            y = cell_y + (half * fill_length
-                                          if abs(2 * fill_length - length) <= 1e-9 else 0)
-                            placed = self._try_place_at(
-                                x, y, filler, rotation, layer, envelope["x_span"],
-                                envelope["y_span"], base_z, layer_idx, lower_boxes,
-                                individual_z=individual_z)
-                            if placed is None:
-                                valid = False
-                                break
-                            layer.append(placed)
-                        if not valid:
-                            break
-                    if valid and len(layer) == 12:
-                        finish_candidate(layer)
-        return candidates
 
     def _determine_mixed_envelope(self, pool: List[BoxSpec]) -> Dict[str, float]:
         """異なる箱寸法の行も組み合わせられる全層共通の探索範囲を返す。"""
@@ -1618,9 +1465,6 @@ class Palletizer:
             ), reverse=True)
             states = next_states[:MIXED_LAYER_SEARCH_WIDTH]
 
-        support_candidates = self._three_by_three_support_candidates(
-            pool, base_z, layer_idx, placed_so_far, envelope, individual_z
-        )
         candidates = self._pinwheel_layer_candidates(
             pool, base_z, layer_idx, placed_so_far, envelope, individual_z
         )
@@ -1690,19 +1534,7 @@ class Palletizer:
         candidates.sort(key=lambda candidate: self._mixed_layer_candidate_score(
                 placed_so_far, candidate[0], gap_score
         ), reverse=True)
-        grid_signatures = {
-            tuple(sorted((box.box_id, box.lid_id, round(box.footprint_min_x, 2),
-                          round(box.footprint_min_y, 2), round(box.footprint_width, 2),
-                          round(box.footprint_length, 2)) for box in boxes))
-            for boxes, _ in support_candidates
-        }
-        selected = support_candidates + [
-            candidate for candidate in candidates[:MIXED_LAYER_SEARCH_WIDTH]
-            if tuple(sorted((box.box_id, box.lid_id, round(box.footprint_min_x, 2),
-                             round(box.footprint_min_y, 2), round(box.footprint_width, 2),
-                             round(box.footprint_length, 2)) for box in candidate[0]))
-            not in grid_signatures
-        ]
+        selected = candidates[:MIXED_LAYER_SEARCH_WIDTH]
         selected.extend(self._corner_column_candidates(
             pool, base_z, layer_idx, placed_so_far, envelope, individual_z)
         )

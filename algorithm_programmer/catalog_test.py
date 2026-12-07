@@ -87,7 +87,7 @@ class CatalogCalculationTests(unittest.TestCase):
 
     def synthetic(self):
         model = dict(id="共通", type="NON_TP", width=400, length=600, height=200,
-                     fitting_depth=10, rib_thickness=15, top_support_points=4,
+                     fitting_depth=10, rib_thickness=15,
                      compatible_lids=[])
         data = dict(models={"共通": model}, lids={
             "無蓋": dict(id="無蓋", type="NONE", fit_type="なし", width=0, length=0, thickness=0),
@@ -446,7 +446,7 @@ class CatalogCalculationTests(unittest.TestCase):
 
     def test_batch_exit_code_distinguishes_unplaced_from_constraint_fail(self):
         data = copy.deepcopy(self.catalog)
-        case = self.catalog["cases"]["test_cases"]["aisin_5_m20"]
+        case = self.catalog["cases"]["test_cases"]["othics_6_p10"]
         data["cases"] = dict(test_cases={"one": case}, approval_state={"one": True})
         result = self.calculate(case)
         self.assertGreater(result["unplaced_boxes_count"], 0)

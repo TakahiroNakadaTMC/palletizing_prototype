@@ -140,7 +140,7 @@ python -m unittest supervisor.catalog_validation_test algorithm_programmer.catal
 1. **積載貨物高さ制約** ($\le$ `pallet.max_height`、inclusive）
 2. **長辺荷姿スパン制約** ($0 <$ X $\le$ `pallet.max_x_span`、inclusive、下限なし）
 3. **短辺荷姿スパン制約** ($0 <$ Y $\le$ `pallet.max_y_span`、inclusive、下限なし）
-4. **上載せ平パレット支持安定性**（同高3 mm以内、原則外周4点、TP331/TP-331は中央含む5点。
+4. **上載せ平パレット支持安定性**（同高3 mm以内、外周4点支持。
    四隅が欠ける場合は、接触支持領域の外周の4辺各670 mm以上の連続支持、
    または条件を満たす中央矩形の4辺全体の連続支持が必要。
    四隅支持でも1箱が複数隅を覆う場合は、接触支持領域全体の外接短辺670 mm以上が必要。
@@ -161,9 +161,9 @@ python -m unittest supervisor.catalog_validation_test algorithm_programmer.catal
 
 ### 4.1 出力される高さ・体積情報
 
-- `report["top_support"]`: 支持高さ・接触支持箱・露出接触領域・四隅/中央充足・必要点数・
+- `report["top_support"]`: 支持高さ・接触支持箱・露出接触領域・四隅/中央充足・
   支持多角形・連続X/Y辺長・`opposing_edge_lengths_mm`（front/back/left/right）・
-  `opposing_support_axis`（XY/空文字）・670 mm例外適用・違反。箱DBの `top_support_points` で4/5を指定できる。
+  `opposing_support_axis`（XY/空文字）・670 mm例外適用・違反。箱ごとの支持点数指定は廃止した。
   同寸法・同XY位置の上載せと均等荷重を仮定する。実耐荷重・たわみの保証ではない。
   面積・偏りは `support_polygon_area_mm2`、`support_area_ratio`、`support_centroid`、
   `centroid_offset_mm`、`reference_max_x_span_mm` / `reference_max_y_span_mm` に記録する。

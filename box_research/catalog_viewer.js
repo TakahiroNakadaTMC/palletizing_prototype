@@ -107,7 +107,7 @@
   function columns(id, record) {
     switch (state.tab) {
       case 'parts': return [id, record.supplier_name, record.box_name, record.box_model_id, record.lid_id];
-      case 'models': return [id, (record.aliases || []).join('、'), record.type, dimension(record), record.fitting_depth, record.rib_thickness, record.top_support_points, record.compatible_lids.join('、')];
+      case 'models': return [id, (record.aliases || []).join('、'), record.type, dimension(record), record.fitting_depth, record.rib_thickness, record.compatible_lids.join('、')];
       case 'lids': return [id, record.type, `${record.length} × ${record.width}`, record.thickness, record.fit_type, record.description || ''];
       case 'pallets': return [id, record.model, dimension(record), record.suppliers.join('、') || '全仕入先共通'];
       case 'skids': return [id, record.supplier_name, skidPallet(record)?.model || record.pallet_id || '未設定', skidLimits(record), (record.part_numbers || []).join('、'), record.updated_at || '未保存', `${(record.history || []).length}件`];
@@ -121,7 +121,7 @@
   }
   const headers = {
     parts: ['品番', '仕入先', '箱名称', '共通箱モデル', '固定蓋'],
-    models: ['共通モデル名', '別称', '規格', 'L × W × H (mm)', '嵌合深さ', 'リブ厚', '支持点数', '互換蓋'],
+    models: ['共通モデル名', '別称', '規格', 'L × W × H (mm)', '嵌合深さ', 'リブ厚', '互換蓋'],
     lids: ['蓋ID', '規格', 'L × W (mm)', '高さ増加 (mm)', '嵌め方', '説明'],
     pallets: ['パレット型番', 'モデル', '本体 L × W × H (mm)', '利用可能な仕入先'],
     skids: ['スキッドID', '仕入先名', 'パレット', '荷山最大L × W × H (mm)', '候補品番', '更新日時', '履歴'],
@@ -267,7 +267,6 @@
       for (const [key, label] of [['length', '長さ L'], ['width', '幅 W'], ['height', '高さ H'], ['fitting_depth', '嵌合深さ'], ['rib_thickness', 'リブ厚']]) {
         field(key, label + ' (mm)', 'number', record[key]);
       }
-      field('top_support_points', '上載せパレット支持点数', 'select', record.top_support_points || 4, [['4', '4点'], ['5', '5点']]);
       field('module_ratio', 'モジュール比（未設定なら空白）', 'text', record.module_ratio);
       const compatible = node('fieldset'); compatible.append(node('legend', '互換蓋（装着できる蓋）'));
       const list = node('div', null, { className: 'check-list' });
@@ -509,7 +508,6 @@
       if (state.tab === 'models') {
         record.aliases = $('field-aliases').value.split(/\r?\n/).map(value => normalized(value)).filter(Boolean);
         record.compatible_lids = [...$('fields').querySelectorAll('[name="compatible_lids"]:checked')].map(input => input.value);
-        record.top_support_points = Number(record.top_support_points);
         record.module_ratio = record.module_ratio || null;
         if (record.length < record.width) throw new Error('箱モデルの長さLは幅W以上にしてください');
         if (record.fitting_depth >= record.height) throw new Error('箱モデルの嵌合深さは高さより小さくしてください');

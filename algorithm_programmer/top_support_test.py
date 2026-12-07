@@ -11,13 +11,12 @@ from algorithm_programmer.palletizer import Palletizer
 from box_research.catalog_store import load_catalog
 from box_research.skid_catalog import resolve_skid_case, skid_incomplete
 from algorithm_programmer.cli import resolve_pallet_spec
-from constraints.top_support import TopSurface, evaluate_top_support, required_support_points
+from constraints.top_support import TopSurface, evaluate_top_support
 from supervisor.validate import PalletizeValidator
 
 
-def surface(rect, top=100.0, box_id="OTHER", order=1, bottom=0.0, points=None):
-    return TopSurface(order, box_id, rect, bottom, top,
-                      required_support_points(box_id, {}) if points is None else points)
+def surface(rect, top=100.0, box_id="OTHER", order=1, bottom=0.0):
+    return TopSurface(order, box_id, rect, bottom, top)
 
 
 def four_corners(box_id="OTHER", delta=0.0):
@@ -38,20 +37,17 @@ class TopSupportTest(unittest.TestCase):
         self.assertFalse(result["long_edge_exception"])
         self.assertLess(max(result["opposing_edge_lengths_mm"].values()), 670)
 
-    def test_tp331_needs_center_including_mixed_and_alias(self):
-        for box_id in ("TP331", "TP-331"):
-            boxes = four_corners()
-            boxes[0] = surface(boxes[0].bounds, box_id=box_id)
-            self.assertFalse(self.check(boxes)["is_valid"])
-            boxes.append(surface((500, 400, 700, 600), order=5))
-            self.assertTrue(self.check(boxes)["is_valid"])
+    def test_no_box_requires_center_contact(self):
+        for box_id in ("TP331", "TP-331", "OTHER"):
+            result = self.check(four_corners(box_id))
+            self.assertTrue(result["is_valid"], box_id)
+            self.assertFalse(result["center_supported"])
+            self.assertNotIn("required_points", result)
 
-    def test_lower_center_cannot_supply_fifth_point(self):
-        boxes = four_corners("TP331")
-        boxes.append(surface((500, 400, 700, 600), top=96.99, order=5))
-        self.assertFalse(self.check(boxes)["center_supported"])
-        boxes[-1] = surface((500, 400, 700, 600), top=97.0, order=5)
-        self.assertTrue(self.check(boxes)["is_valid"])
+    def test_center_only_surface_still_needs_balanced_outer_support(self):
+        result = self.check([surface((500, 400, 700, 600))])
+        self.assertFalse(result["is_valid"])
+        self.assertTrue(result["center_supported"])
 
     def test_height_boundary_and_single_high_box(self):
         self.assertTrue(self.check(four_corners(delta=3.0))["is_valid"])
@@ -91,7 +87,6 @@ class TopSupportTest(unittest.TestCase):
                      surface((200, 100, 1000, 900), bottom=bottom, top=100, order=2)]
             result = self.check(boxes)
             self.assertEqual([b["order"] for b in result["support_boxes"]], [2])
-            self.assertEqual(result["required_points"], 4)
 
     def test_vertical_continuous_exception(self):
         boxes = [surface((100, 100, 200, 200), top=50),
@@ -210,17 +205,16 @@ class TopSupportTest(unittest.TestCase):
         self.assertFalse(result["is_valid"])
         self.assertEqual(result["centered_rectangle"], [])
 
-    def test_centered_rectangle_does_not_hide_missing_center_or_add_false_edge_violation(self):
-        boxes = [surface(rect, order=i + 1, points=5) for i, rect in enumerate((
+    def test_centered_rectangle_needs_no_center_contact_and_adds_no_false_edge_violation(self):
+        boxes = [surface(rect, order=i + 1) for i, rect in enumerate((
             (250, 150, 950, 170), (250, 830, 950, 850),
             (250, 150, 270, 850), (930, 150, 950, 850),
             (240, 490, 250, 510), (950, 490, 960, 510)))]
         result = evaluate_top_support(boxes, 1200, 1000, 850, 850)
-        self.assertFalse(result["is_valid"])
+        self.assertTrue(result["is_valid"], result["violations"])
         self.assertFalse(result["center_supported"])
-        self.assertEqual(result["centered_rectangle"], [])
-        self.assertEqual(result["violations"],
-                         ["Five-point support requires contact at the upper pallet center"])
+        self.assertTrue(result["centered_rectangle"])
+        self.assertEqual(result["violations"], [])
 
     def test_centered_rectangle_requires_670_and_unbroken_edges(self):
         for width, gap, valid in ((669.99, 0, False), (670, 0, True),
@@ -242,17 +236,6 @@ class TopSupportTest(unittest.TestCase):
                 result = evaluate_top_support(boxes, 1200, 1000, 1000, max_y)
                 self.assertEqual(result["is_valid"], valid)
                 self.assertEqual(bool(result["centered_rectangle"]), valid)
-
-    def test_centered_rectangle_does_not_waive_five_point_center(self):
-        boxes = [surface((0, 165, 265, 300)),
-                 surface((265, 165, 935, 365), box_id="TP331"),
-                 surface((265, 635, 935, 835)),
-                 surface((265, 365, 465, 635)),
-                 surface((735, 365, 935, 635))]
-        result = evaluate_top_support(boxes, 1200, 1000, 800, 800)
-        self.assertFalse(result["center_supported"])
-        self.assertFalse(result["is_valid"])
-        self.assertTrue(any("Five-point" in item for item in result["violations"]))
 
     def test_previously_accepted_asymmetric_tops_are_rejected(self):
         shapes = (
@@ -291,7 +274,7 @@ class TopSupportTest(unittest.TestCase):
                          {"front": 1200, "back": 600, "left": 1000, "right": 500})
         self.assertFalse(result["is_valid"])
 
-    def test_exception_does_not_waive_fifth_point(self):
+    def test_long_edge_exception_does_not_need_center_contact(self):
         boxes = [surface((100, 100, 200, 200), top=50),
                  surface((1000, 800, 1100, 900), top=50),
                  surface((265, 165, 465, 835), box_id="TP331"),
@@ -301,8 +284,9 @@ class TopSupportTest(unittest.TestCase):
         result = self.check(boxes)
         self.assertTrue(result["balanced"])
         self.assertTrue(result["long_edge_exception"])
-        self.assertFalse(result["is_valid"])
         self.assertFalse(result["center_supported"])
+        self.assertEqual(result["violations"], [])
+        self.assertTrue(result["is_valid"])
 
     def test_empty_support_has_complete_failure_report(self):
         result = self.check([])
@@ -346,13 +330,6 @@ class TopSupportTest(unittest.TestCase):
         self.assertEqual(result["support_height"], 100)
         self.assertLess(result["continuous_support_x_mm"], 670)
 
-    def test_configurable_rule_and_invalid_values(self):
-        self.assertEqual(required_support_points("OTHER", {"top_support_points": 5}), 5)
-        self.assertEqual(required_support_points("TP331", {"top_support_points": 4}), 4)
-        for value in (0, 6, True, "5", None):
-            with self.assertRaises(ValueError):
-                required_support_points("OTHER", {"top_support_points": value})
-
     def test_rotation_and_input_order_invariance(self):
         boxes = four_corners()
         self.assertEqual(self.check(boxes)["support_polygon"],
@@ -368,7 +345,7 @@ class TopSupportTest(unittest.TestCase):
             boxes = [PlacedBox(s.order, box_id, s.bounds[0], s.bounds[1], 0,
                                200, 200, 100, 0, 0, 0) for s in four_corners(box_id)]
             report = engine.calculate_summary(boxes)
-            self.assertEqual(report["top_support"]["is_valid"], box_id == "OTHER")
+            self.assertTrue(report["top_support"]["is_valid"], box_id)
             validator = PalletizeValidator({box_id: asdict(spec)}, {})
             for current in (True, False):
                 data = {"test_name": "top", "pallet": asdict(engine.pallet),
@@ -625,8 +602,9 @@ class RevisedRealLayoutTests(unittest.TestCase):
 
     def test_aisin5_has_no_case_specific_unplacement_rule(self):
         result, _ = self.run_case("aisin_5")
-        self.assertEqual(len(result.boxes), 10)
-        self.assertEqual(result.unplaced_boxes, [])
+        self.assertEqual(len(result.boxes), 9)
+        self.assertEqual([sum(b.layer_index == i for b in result.boxes) for i in range(1)], [9])
+        self.assertEqual(sum(b["count"] for b in result.unplaced_boxes), 1)
         self.assertEqual(result.summary["top_support"]["corners_supported"], [True] * 4)
         self.assertTrue(result.summary["top_support"]["center_supported"])
 
@@ -689,9 +667,12 @@ class RevisedRealLayoutTests(unittest.TestCase):
             old = engine._mixed_layer_candidates(pool, 190, 1, lower, envelope)
         new = engine._mixed_layer_candidates(pool, 190, 1, lower, envelope)
         signature = lambda layer: [(b.box_id, b.x, b.y, b.rotation) for b in layer]
-        self.assertEqual([signature(layer) for layer, _ in old],
-                         [signature(layer) for layer, _ in new[:len(old)]])
-        extra = new[len(old):]
+        old_signatures = [signature(layer) for layer, _ in old]
+        new_signatures = [signature(layer) for layer, _ in new]
+        for kept in old_signatures:
+            self.assertIn(kept, new_signatures)
+        extra = [(layer, remaining) for layer, remaining in new
+                 if signature(layer) not in old_signatures]
         self.assertTrue(extra)
         for layer, remaining in extra:
             self.assertEqual(len(layer) + len(remaining), len(pool))

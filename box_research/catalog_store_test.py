@@ -39,7 +39,7 @@ class CatalogFixture:
                     "id": self.model_id, "type": "NON_TP", "length": 610,
                     "width": 370, "height": 156, "fitting_depth": 7,
                     "rib_thickness": 18, "module_ratio": None,
-                    "top_support_points": 4, "compatible_lids": [self.lid_id],
+                    "compatible_lids": [self.lid_id],
                     "description": "Fixture model",
                 }
             },

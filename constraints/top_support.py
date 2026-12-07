@@ -15,13 +15,6 @@ MAX_CENTROID_OFFSET_RATIO = 0.25
 MISSING_CORNER_MAX_CENTROID_OFFSET_RATIO = 1.0 / 6.0
 
 
-def required_support_points(box_id: str, record: Dict[str, Any]) -> int:
-    value = record.get("top_support_points", 5 if box_id in ("TP331", "TP-331") else 4)
-    if isinstance(value, bool) or not isinstance(value, int) or value not in (4, 5):
-        raise ValueError(f"{box_id}.top_support_points must be 4 or 5")
-    return value
-
-
 @dataclass(frozen=True)
 class TopSurface:
     order: int
@@ -29,7 +22,6 @@ class TopSurface:
     bounds: Rect
     bottom: float
     top: float
-    required_points: int
 
 
 def _intersection(a: Rect, b: Rect) -> Rect:
@@ -152,7 +144,7 @@ def evaluate_top_support(surfaces: List[TopSurface], pallet_length: float,
     if not intersecting:
         return {"is_valid": False, "violations": ["Upper pallet has no contact support"],
                 "support_height": 0.0, "height_tolerance_mm": HEIGHT_TOLERANCE_MM,
-                "support_regions": [], "support_boxes": [], "required_points": 4,
+                "support_regions": [], "support_boxes": [],
                 "corner_points": [], "corners_supported": [],
                 "center": (pallet_length / 2.0, pallet_width / 2.0),
                 "center_supported": False, "support_polygon": [], "balanced": False,
@@ -205,7 +197,6 @@ def evaluate_top_support(surfaces: List[TopSurface], pallet_length: float,
         _cross(a, b, center) > EPS * max(1.0, math.hypot(b[0] - a[0], b[1] - a[1]))
         for a, b in zip(hull, hull[1:] + hull[:1])
     )
-    required = max((s.required_points for s in supporters), default=4)
     length_x, length_y = _continuous_lengths(regions)
     contact_bounds = (
         min(r[0] for r in regions), min(r[1] for r in regions),
@@ -252,14 +243,12 @@ def evaluate_top_support(surfaces: List[TopSurface], pallet_length: float,
         violations.append(
             "Top outer corners lack same-height support; all four contact edges, including "
             "the short sides, each need continuous 670mm support, or a supported centered rectangle")
-    if required == 5 and not center_supported:
-        violations.append("Five-point support requires contact at the upper pallet center")
     return {
         "is_valid": not violations, "violations": violations,
         "support_height": height, "height_tolerance_mm": HEIGHT_TOLERANCE_MM,
         "support_boxes": [{"order": s.order, "box_id": s.box_id, "top_z": s.top}
                           for s in supporters],
-        "support_regions": regions, "required_points": required,
+        "support_regions": regions,
         "corner_points": corners, "corners_supported": covered,
         "center": center, "center_supported": center_supported,
         "support_polygon": hull, "balanced": balanced,

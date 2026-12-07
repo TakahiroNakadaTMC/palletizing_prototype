@@ -5,7 +5,7 @@
 | ファイル | 内容 |
 |---|---|
 | `catalog/box_type_db.json` | 品番ごとの仕入先・現場箱名称・共通箱モデル・固定蓋 |
-| `catalog/box_model_db.json` | 計算に使う箱寸法、嵌合、支持点、互換蓋、登録用の別称 |
+| `catalog/box_model_db.json` | 計算に使う箱寸法、嵌合、互換蓋、登録用の別称 |
 | `catalog/lid_db.json` | 蓋の仕様 |
 | `catalog/supplier_db.json` | 仕入先の数字4桁と仕入先名の対応（初期63組） |
 | `catalog/skid_db.json` | KEY2ごとの仕入先、パレット、荷山上限、候補品番、更新日時・履歴 |
