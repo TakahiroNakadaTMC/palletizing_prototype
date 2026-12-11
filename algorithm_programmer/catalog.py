@@ -180,6 +180,14 @@ def run_catalog_case(
                 "part_number", "box_id", "box_name", "box_model_id", "lid_id")}
             for item in input_parts
         ],
+        input_model_dimensions={
+            model_id: {key: models[model_id][key] for key in ("length", "width", "height")}
+            for model_id in dict.fromkeys(model_id for model_id, _ in group_keys)
+        },
+        input_lid_dimensions={
+            lid_id: {key: lids[lid_id][key] for key in ("type", "length", "width", "thickness")}
+            for lid_id in dict.fromkeys(lid_id for _, lid_id in group_keys)
+        },
         unplaced_boxes=unplaced,
     )
     return result

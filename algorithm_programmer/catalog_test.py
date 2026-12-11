@@ -168,6 +168,33 @@ class CatalogCalculationTests(unittest.TestCase):
         self.assertEqual([row["count"] for row in result["input_parts"]], [5, 2])
         self.assertEqual(len(result["part_counts"]), 2)
 
+    def test_input_dimensions_record_unplaced_models_and_deduplicate_lids(self):
+        data, case = self.synthetic()
+        data["models"]["別箱"] = dict(data["models"]["共通"], id="別箱", height=10000)
+        data["parts"]["B"]["box_model_id"] = "別箱"
+        result = self.calculate(case, data)
+        self.assertEqual(next(row for row in result["part_counts"] if row["part_number"] == "B")["placed_count"], 0)
+        self.assertEqual(result["input_model_dimensions"], {
+            model_id: {key: data["models"][model_id][key] for key in ("length", "width", "height")}
+            for model_id in ("共通", "別箱")
+        })
+        self.assertEqual(result["input_lid_dimensions"], {
+            "無蓋": {"type": "NONE", "length": 0, "width": 0, "thickness": 0}
+        })
+        self.assertNotIn("input_model_lids", result)
+
+    def test_input_dimensions_deduplicate_model_for_different_lids(self):
+        data, case = self.synthetic()
+        lid_id = "サンボックス330フタ"
+        data["models"]["共通"]["compatible_lids"] = [lid_id]
+        data["lids"][lid_id] = copy.deepcopy(self.catalog["lids"][lid_id])
+        data["parts"]["B"]["lid_id"] = lid_id
+        result = self.calculate(case, data)
+        self.assertEqual(list(result["input_model_dimensions"]), ["共通"])
+        self.assertEqual(list(result["input_lid_dimensions"]), ["無蓋", lid_id])
+        self.assertEqual(result["input_lid_dimensions"][lid_id],
+                         {key: data["lids"][lid_id][key] for key in ("type", "length", "width", "thickness")})
+
     def test_same_dimensions_do_not_merge_different_models(self):
         data, case = self.synthetic()
         data["models"]["別箱"] = dict(data["models"]["共通"], id="別箱")

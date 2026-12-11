@@ -77,6 +77,7 @@ python .\tester\run_tests.py --output-dir .\tester\catalog_results\review_phase4
 | `box_id` / `box_name` | 従来の運用上の箱名称（例: NP22C）。品番ではありません |
 | `box_model_id` / `lid_id` | 計算に使った共通モデルと固定蓋 |
 | `input_parts` / `part_counts` | 品番別の入力、および投入・配置・未配置数量 |
+| `input_model_dimensions` / `input_lid_dimensions` | 投入された箱モデル・蓋ごとの計算時点の寸法（未配置分を含み、それぞれIDごとに１回記録） |
 | `unplaced_boxes` | 品番・箱名称・モデル・蓋・未配置数・計算上の理由 |
 | `algorithm_mode` / `allocation_method` | single/mixed、およびbalanced_return_rate（返却率優先配分） |
 | `catalog_revision` | 使用したDB・品番ケース一式の照合値。変更後は別の値になります |

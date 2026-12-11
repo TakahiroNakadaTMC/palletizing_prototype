@@ -418,6 +418,224 @@ class ViewerCatalogTests(unittest.TestCase):
         EDGE.exists() and os.environ.get("PALLETIZER_RUN_BROWSER_TESTS") == "1",
         "Set PALLETIZER_RUN_BROWSER_TESTS=1 with Playwright available",
     )
+    def test_browser_part_summary_dimensions(self):
+        from playwright.sync_api import sync_playwright
+
+        result_path = self.results / "result_fixture_part.json"
+        result = copy.deepcopy(self.part_result)
+        result["input_model_lids"] = [
+            {"box_model_id": "M-A", "lid_id": "L-A",
+             "box_dimensions": {"length": 600, "width": 400, "height": 200}, "lid_type": "TP",
+             "lid_dimensions": {"length": 610, "width": 410, "thickness": 15}},
+            {"box_model_id": "M-B", "lid_id": "L-B",
+             "box_dimensions": {"length": 500, "width": 300, "height": 180}, "lid_type": "NONE",
+             "lid_dimensions": {"length": 0, "width": 0, "thickness": 0}},
+        ]
+        legacy = copy.deepcopy(result)
+        del result["input_model_lids"]
+        result["input_model_dimensions"] = {
+            "M-A": {"length": 600, "width": 400, "height": 200},
+            "M-B": {"length": 500, "width": 300, "height": 180},
+        }
+        result["input_lid_dimensions"] = {
+            "L-A": {"type": "TP", "length": 610, "width": 410, "thickness": 15},
+            "L-B": {"type": "NONE", "length": 0, "width": 0, "thickness": 0},
+        }
+        result_path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+        html = (Path(__file__).resolve().parent / "index.html").read_text(encoding="utf-8")
+        self.fixtures["/index.html"] = re.sub(
+            r'<script src="https://[^\"]+"></script>', "", html,
+        ).replace("</head>", "<style>.text-xs{font-size:12px}</style>"
+                  "<script>const lucide={createIcons(){}};</script></head>")
+        with sync_playwright() as playwright:
+            with tempfile.TemporaryDirectory() as profile:
+                context = playwright.chromium.launch_persistent_context(
+                    profile, executable_path=str(EDGE), headless=True,
+                    args=["--no-first-run", "--disable-extensions", "--disable-background-networking",
+                          "--no-proxy-server", "--disable-features=msEdgeSidebarV2"],
+                    viewport={"width": 1400, "height": 1000},
+                )
+                try:
+                    page = context.pages[0]
+                    errors = []
+                    page.on("pageerror", lambda error: errors.append(str(error)))
+                    page.goto(self.url + "/index.html")
+                    page.wait_for_function("currentData?.test_name === 'fixture_part'")
+                    summary = page.locator("#part-summary")
+                    self.assertEqual(summary.locator("tbody tr").count(), 2)
+                    rows = summary.locator("tbody tr")
+                    self.assertEqual(rows.nth(0).locator("td").nth(1).inner_text(), "B-A")
+                    self.assertIn("600 × 400 × 200 mm", rows.nth(0).locator("td").nth(2).inner_text())
+                    self.assertIn("610 × 410 mm・厚さ 15 mm", rows.nth(0).locator("td").nth(3).inner_text())
+                    self.assertIn("蓋なし", rows.nth(1).locator("td").nth(3).inner_text())
+                    self.assertEqual(page.locator("#metric-dims").inner_text(),
+                                     "荷山の実寸 L×W×H: 750 × 300 × 210 mm")
+                    self.assertEqual(page.locator("#metric-max-outline").inner_text(),
+                                     "荷山の上限 L×W×H: 1360 × 1100 × 1200 mm")
+                    self.assertEqual(page.locator("#metric-pallet").inner_text(),
+                                     "パレット L×W×H: 1200 × 1000 × 130 mm")
+                    sizes = page.evaluate("""() => ['metric-dims', 'metric-max-outline', 'metric-pallet']
+                      .map(id => getComputedStyle(document.getElementById(id)).fontSize)""")
+                    self.assertEqual(sizes, ["12px", "12px", "12px"])
+                    self.assertEqual(page.locator("#metric-heights").count(), 0)
+                    self.assertIn("荷山・上限のHはパレット上面から",
+                                  page.locator("#metric-pallet").locator("..").inner_text())
+                    rotated_bounds = page.evaluate("""() => {
+                      const data = structuredClone(currentData);
+                      data.boxes = [{...data.boxes[0], position:{x:0,y:0,z:0},
+                        dimensions:{width:100,length:500,height:200}, lid_fit_type:'なし'}];
+                      updateUIMetrics(data);
+                      const text = document.getElementById('metric-dims').textContent;
+                      updateUIMetrics(currentData);
+                      return text;
+                    }""")
+                    self.assertEqual(rotated_bounds, "荷山の実寸 L×W×H: 500 × 100 × 200 mm")
+                    self.assertEqual(page.locator("#model-lid-summary").count(), 0)
+                    result_path.write_text(json.dumps(legacy, ensure_ascii=False), encoding="utf-8")
+                    page.reload()
+                    page.wait_for_function("currentData?.test_name === 'fixture_part'")
+                    self.assertIn("600 × 400 × 200 mm", rows.nth(0).locator("td").nth(2).inner_text())
+                    self.assertIn("610 × 410 mm・厚さ 15 mm", rows.nth(0).locator("td").nth(3).inner_text())
+                    result_path.write_text(json.dumps(self.part_result, ensure_ascii=False), encoding="utf-8")
+                    page.reload()
+                    page.wait_for_function("currentData?.test_name === 'fixture_part'")
+                    self.assertIn("寸法未記録", summary.inner_text())
+                    malformed = copy.deepcopy(result)
+                    malformed["input_model_dimensions"]["M-A"]["height"] = None
+                    result_path.write_text(json.dumps(malformed, ensure_ascii=False), encoding="utf-8")
+                    page.reload()
+                    page.wait_for_function("!document.getElementById('load-error').classList.contains('hidden')")
+                    self.assertIn("投入箱・蓋の寸法一覧が不正", page.locator("#load-error-message").inner_text())
+                    manifest = make_manifest()
+                    manifest["cases"].append(dict(name="blocked", status="ERROR", error="missing pallet",
+                                                  elapsed_seconds=0.01))
+                    manifest["counts"].update(cases=2, errors=1)
+                    (self.results / "run_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+                    result_path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+                    page.reload()
+                    page.wait_for_function("currentData?.test_name === 'fixture_part'")
+                    page.select_option("#select-test-case", "1")
+                    self.assertEqual(summary.inner_text(), "")
+                    self.assertIn("missing pallet", page.locator("#case-error-message").inner_text())
+                    for metric in ("metric-dims", "metric-max-outline", "metric-pallet"):
+                        self.assertEqual(page.locator("#" + metric).inner_text(), "—")
+                    self.assertEqual(errors, [])
+                finally:
+                    context.close()
+
+    @unittest.skipUnless(
+        EDGE.exists() and os.environ.get("PALLETIZER_RUN_BROWSER_TESTS") == "1",
+        "Set PALLETIZER_RUN_BROWSER_TESTS=1 with Playwright available",
+    )
+    def test_browser_part_summary_layout(self):
+        from playwright.sync_api import sync_playwright
+
+        result = copy.deepcopy(self.part_result)
+        third = copy.deepcopy(result["part_counts"][0])
+        third.update(part_number="PN-003", input_count=1, placed_count=0, unplaced_count=1)
+        result["part_counts"].append(third)
+        missing = copy.deepcopy(result["unplaced_boxes"][0])
+        missing["part_number"] = "PN-003"
+        result["unplaced_boxes"].append(missing)
+        result["input_boxes_count"] += 1
+        result["unplaced_boxes_count"] += 1
+        result["input_model_dimensions"] = {
+            "M-A": {"length": 600, "width": 400, "height": 200},
+            "M-B": {"length": 500, "width": 300, "height": 180},
+        }
+        result["input_lid_dimensions"] = {
+            "L-A": {"type": "TP", "length": 610, "width": 410, "thickness": 15},
+            "L-B": {"type": "NONE", "length": 0, "width": 0, "thickness": 0},
+        }
+        (self.results / "result_fixture_part.json").write_text(json.dumps(result), encoding="utf-8")
+        manifest = make_manifest()
+        manifest["counts"].update(input=4, unplaced=2)
+        manifest["cases"][0].update(input=4, unplaced=2)
+        (self.results / "run_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        html = (Path(__file__).resolve().parent / "index.html").read_text(encoding="utf-8")
+        self.fixtures["/index.html"] = re.sub(
+            r'<script src="https://[^\"]+"></script>', "", html,
+        ).replace("</head>", """<style>
+          #top-header { position:absolute; top:16px; left:16px; right:16px; display:flex;
+            align-items:flex-start; justify-content:space-between; gap:12px; }
+          #top-header>div:first-child { box-sizing:border-box; padding:12px; }
+          #top-header>div:nth-child(2) { box-sizing:border-box; width:min(55vw,760px); padding:10px 16px; }
+          #part-summary { margin-top:8px; font-size:10px; line-height:15px; }
+          #part-summary th, #part-summary td { padding-top:4px; padding-bottom:4px; }
+          #inspector-panel { position:absolute; right:16px; bottom:112px; width:384px; }
+          #view-controls { position:absolute; left:16px; }
+          @media(max-width:767px) { #top-header { flex-direction:column; }
+            #top-header>div:nth-child(2) { width:100%; } }
+        </style><script>const lucide={createIcons(){}};</script></head>""")
+        with sync_playwright() as playwright:
+            with tempfile.TemporaryDirectory() as profile:
+                context = playwright.chromium.launch_persistent_context(
+                    profile, executable_path=str(EDGE), headless=True,
+                    args=["--no-first-run", "--disable-extensions", "--disable-background-networking",
+                          "--no-proxy-server", "--disable-features=msEdgeSidebarV2"],
+                    viewport={"width": 1366, "height": 768},
+                )
+                try:
+                    page = context.pages[0]
+                    page.goto(self.url + "/index.html")
+                    page.wait_for_function("currentData?.test_name === 'fixture_part'")
+                    page.wait_for_function("""() =>
+                      document.getElementById('inspector-panel').getBoundingClientRect().top >=
+                      document.getElementById('top-header').getBoundingClientRect().bottom + 11""")
+                    layout = page.evaluate("""() => {
+                      const summary = document.getElementById('part-summary');
+                      const table = summary.querySelector('table');
+                      const cells = table.querySelectorAll('tbody tr:first-child td');
+                      const lastRow = table.querySelector('tbody tr:last-child').getBoundingClientRect();
+                      const bounds = summary.getBoundingClientRect();
+                      const inspector = document.getElementById('inspector-panel').getBoundingClientRect();
+                      const header = document.getElementById('top-header').getBoundingClientRect();
+                      return {rows: table.tBodies[0].rows.length, scroll: summary.scrollHeight,
+                        height: summary.clientHeight, lastBottom: lastRow.bottom, bottom: bounds.bottom,
+                        tableWidth: table.getBoundingClientRect().width, summaryWidth: bounds.width,
+                        padding: getComputedStyle(cells[0]).paddingLeft,
+                        border: getComputedStyle(cells[0]).borderRightWidth,
+                        borderStyle: getComputedStyle(cells[0]).borderRightStyle,
+                        lastBorder: getComputedStyle(cells[cells.length - 1]).borderRightWidth,
+                        inspectorTop: inspector.top, headerBottom: header.bottom};
+                    }""")
+                    self.assertEqual(layout["rows"], 3)
+                    self.assertLessEqual(layout["scroll"], layout["height"])
+                    self.assertLessEqual(layout["lastBottom"], layout["bottom"])
+                    self.assertLess(layout["tableWidth"], layout["summaryWidth"])
+                    self.assertEqual((layout["padding"], layout["border"], layout["borderStyle"]),
+                                     ("4px", "1px", "solid"))
+                    self.assertEqual(layout["lastBorder"], "0px")
+                    self.assertGreaterEqual(layout["inspectorTop"], layout["headerBottom"] + 11)
+                    page.set_viewport_size({"width": 800, "height": 400})
+                    small = page.evaluate("""() => {
+                      const summary = document.getElementById('part-summary');
+                      summary.scrollTop = summary.scrollHeight;
+                      return {scroll: summary.scrollHeight, height: summary.clientHeight,
+                        scrolled: summary.scrollTop, maxHeight: getComputedStyle(summary).maxHeight};
+                    }""")
+                    self.assertGreater(small["scroll"], small["height"])
+                    self.assertGreater(small["scrolled"], 0)
+                    self.assertEqual(small["maxHeight"], "100px")
+                    long_name = "PN-" + "A" * 100
+                    overflow = page.evaluate("""name => {
+                      const data = structuredClone(currentData);
+                      data.part_counts[2].part_number = name;
+                      data.unplaced_boxes[1].part_number = name;
+                      ResultIdentity.renderSummary(data, true);
+                      const summary = document.getElementById('part-summary');
+                      const value = summary.querySelector('tbody tr:last-child td').textContent;
+                      return {value, scroll: summary.scrollWidth, width: summary.clientWidth};
+                    }""", long_name)
+                    self.assertEqual(overflow["value"], long_name)
+                    self.assertGreater(overflow["scroll"], overflow["width"])
+                finally:
+                    context.close()
+
+    @unittest.skipUnless(
+        EDGE.exists() and os.environ.get("PALLETIZER_RUN_BROWSER_TESTS") == "1",
+        "Set PALLETIZER_RUN_BROWSER_TESTS=1 with Playwright available",
+    )
     def test_browser_coordinate_markers_and_origin_axes(self):
         from playwright.sync_api import sync_playwright
 
@@ -694,19 +912,19 @@ const report = async (result, detail='') => { try { await fetch('/probe?result='
   const box = w.eval('currentData.boxes[0]');
   const summaryRows = [...d.querySelectorAll('#part-summary tbody tr')].map(row => [...row.cells].map(cell => cell.textContent));
   if (JSON.stringify(summaryRows) !== JSON.stringify([
-    ['PN-001', 'M-A', 'L-A', '2', '1', '1'],
-    ['PN-002', 'M-B', 'L-B', '1', '1', '0']
+    ['PN-001', 'B-A', 'M-A寸法未記録', 'L-A寸法未記録', '2', '1', '1'],
+    ['PN-002', 'B-B', 'M-B寸法未記録', 'L-B寸法未記録', '1', '1', '0']
   ])) throw new Error('part summary rows');
   if (d.getElementById('metric-overhang')) throw new Error('overhang metric should be absent');
   if (d.getElementById('metric-max-outline').textContent !==
-      '荷山最大外形（上限） L×W×H: 1360 × 1100 × 1200 mm（Hはパレット上面から）') throw new Error('maximum outline metric');
+      '荷山の上限 L×W×H: 1360 × 1100 × 1200 mm') throw new Error('maximum outline metric');
   const unplacedSummary = d.getElementById('unplaced-summary').textContent;
   if (!unplacedSummary.includes('箱外寸 L×W×H: 300 × 400 × 200 mm')) throw new Error('unplaced dimensions');
   if (w.eval('formatLwhDimensions(undefined)') !== '箱外寸 L×W×H: 寸法未記録') throw new Error('missing dimensions fallback');
-  if (w.eval('formatMaxOutlineLimit({})') !== '荷山最大外形（上限）: 未記録') throw new Error('missing maximum outline fallback');
+  if (w.eval('formatMaxOutlineLimit({})') !== '荷山の上限 L×W×H: 未記録') throw new Error('missing maximum outline fallback');
   w.eval("updateUIMetrics({...currentData, pallet:(()=>{const p={...currentData.pallet}; delete p.max_x_span; return p})(), unplaced_boxes:currentData.unplaced_boxes.map(({dimensions,...item})=>item)})");
   if (!d.getElementById('unplaced-summary').textContent.includes('箱外寸 L×W×H: 寸法未記録')) throw new Error('legacy unplaced result fallback');
-  if (d.getElementById('metric-max-outline').textContent !== '荷山最大外形（上限）: 未記録') throw new Error('missing maximum outline metric fallback');
+  if (d.getElementById('metric-max-outline').textContent !== '荷山の上限 L×W×H: 未記録') throw new Error('missing maximum outline metric fallback');
   w.eval('updateUIMetrics(currentData)');
   const warningMetric = d.getElementById('metric-warning');
   if (warningMetric.hidden || warningMetric.textContent !== '別の確認事項') throw new Error('overhang warning filtering');

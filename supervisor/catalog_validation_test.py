@@ -148,6 +148,47 @@ class CatalogValidationTests(unittest.TestCase):
             data["part_counts"][0][field] = True
             self.assertFalse(self.validate(data)["is_pass"])
 
+    def test_input_model_lid_snapshot_is_verified_when_present(self):
+        self.assertTrue(self.validate(self.result)["is_pass"])
+        old_result = copy.deepcopy(self.result)
+        del old_result["input_model_dimensions"]
+        del old_result["input_lid_dimensions"]
+        self.assertTrue(self.validate(old_result)["is_pass"])
+        legacy = copy.deepcopy(old_result)
+        pairs = dict.fromkeys((row["box_model_id"], row["lid_id"]) for row in legacy["part_counts"])
+        legacy["input_model_lids"] = [
+            {"box_model_id": model_id, "lid_id": lid_id,
+             "box_dimensions": copy.deepcopy(self.result["input_model_dimensions"][model_id]),
+             "lid_type": self.result["input_lid_dimensions"][lid_id]["type"],
+             "lid_dimensions": {key: self.result["input_lid_dimensions"][lid_id][key]
+                                for key in ("length", "width", "thickness")}}
+            for model_id, lid_id in pairs
+        ]
+        self.assertTrue(self.validate(legacy)["is_pass"])
+        for change in ("missing", "extra", "lid_type", "box", "lid", "boolean", "both", "old_tampered"):
+            with self.subTest(change=change):
+                data = copy.deepcopy(legacy if change == "old_tampered" else self.result)
+                model_id = next(iter(self.result["input_model_dimensions"]))
+                lid_id = next(iter(self.result["input_lid_dimensions"]))
+                if change == "missing":
+                    del data["input_model_dimensions"]
+                elif change == "extra":
+                    data["input_model_dimensions"]["unknown"] = data["input_model_dimensions"][model_id]
+                elif change == "lid_type":
+                    data["input_lid_dimensions"][lid_id]["type"] = "unknown"
+                elif change == "box":
+                    data["input_model_dimensions"][model_id]["height"] += 1
+                elif change == "lid":
+                    data["input_lid_dimensions"][lid_id]["thickness"] += 1
+                elif change == "boolean":
+                    data["input_model_dimensions"][model_id]["height"] = True
+                elif change == "both":
+                    data["input_model_lids"] = legacy["input_model_lids"]
+                elif change == "old_tampered":
+                    data["input_model_lids"][0]["box_dimensions"]["height"] += 1
+                report = self.validate(data)
+                self.assertFalse(report["is_pass"], report)
+
     def test_unbalanced_part_assignment_is_rejected(self):
         data = copy.deepcopy(self.result)
         first = data["boxes"][0]

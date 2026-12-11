@@ -90,6 +90,54 @@ def resolve_catalog_result(
     for key in expected_counts:
         part = parts[key]
         model_groups.setdefault((part["box_model_id"], part["lid_id"]), []).append(key)
+    if "input_model_dimensions" in data or "input_lid_dimensions" in data:
+        if "input_model_lids" in data:
+            raise ValueError("投入箱・蓋の寸法記録が重複しています")
+        for field, database, ids, axes in (
+            ("input_model_dimensions", catalog["models"], {pair[0] for pair in model_groups},
+             ("length", "width", "height")),
+            ("input_lid_dimensions", catalog["lids"], {pair[1] for pair in model_groups},
+             ("length", "width", "thickness")),
+        ):
+            records = data.get(field)
+            if not isinstance(records, dict) or set(records) != ids:
+                raise ValueError("投入箱・蓋の寸法一覧がケースと一致しません: " + field)
+            for item_id, dimensions in records.items():
+                if not isinstance(dimensions, dict):
+                    raise ValueError("投入箱・蓋の寸法がありません")
+                if field == "input_lid_dimensions" and dimensions.get("type") != database[item_id]["type"]:
+                    raise ValueError("投入蓋の規格がDBと一致しません")
+                for axis in axes:
+                    if _number(dimensions.get(axis), field + "." + axis) != database[item_id][axis]:
+                        raise ValueError("投入箱・蓋の寸法がDBと一致しません")
+    if "input_model_lids" in data:
+        rows = data["input_model_lids"]
+        if not isinstance(rows, list) or len(rows) != len(model_groups):
+            raise ValueError("投入箱・蓋の寸法一覧が不正です")
+        seen = set()
+        for row in rows:
+            if not isinstance(row, dict):
+                raise ValueError("投入箱・蓋の寸法一覧が不正です")
+            model_id, lid_id = row.get("box_model_id"), row.get("lid_id")
+            if not isinstance(model_id, str) or not isinstance(lid_id, str):
+                raise ValueError("投入箱・蓋のIDが不正です")
+            pair = (model_id, lid_id)
+            if pair not in model_groups or pair in seen:
+                raise ValueError("投入箱・蓋の組み合わせがケースと一致しません")
+            seen.add(pair)
+            lid = catalog["lids"][lid_id]
+            if row.get("lid_type") != lid["type"]:
+                raise ValueError("投入蓋の規格がDBと一致しません")
+            for field, source, axes in (
+                ("box_dimensions", catalog["models"][model_id], ("length", "width", "height")),
+                ("lid_dimensions", lid, ("length", "width", "thickness")),
+            ):
+                dimensions = row.get(field)
+                if not isinstance(dimensions, dict):
+                    raise ValueError("投入箱・蓋の寸法がありません")
+                for axis in axes:
+                    if _number(dimensions.get(axis), field + "." + axis) != source[axis]:
+                        raise ValueError("投入箱・蓋の寸法がDBと一致しません")
     allocation_counts: Counter = Counter()
     for box in boxes:
         key = identity(box)
