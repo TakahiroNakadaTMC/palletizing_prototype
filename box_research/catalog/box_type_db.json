@@ -311,7 +311,7 @@
     "id": "130702503000",
     "supplier_name": "DENSO",
     "box_name": "SP341",
-    "box_model_id": "SP341",
+    "box_model_id": "TP341",
     "lid_id": "TP340フタ"
   },
   "256801501000": {
@@ -325,7 +325,7 @@
     "id": "160312404000",
     "supplier_name": "日本サーモ",
     "box_name": "SP342501",
-    "box_model_id": "SP342501",
+    "box_model_id": "TP342.5",
     "lid_id": "TP340フタ"
   },
   "909100220200": {
@@ -339,7 +339,7 @@
     "id": "163042401000",
     "supplier_name": "内山工業",
     "box_name": "SP3315",
-    "box_model_id": "SP3315",
+    "box_model_id": "TP331.5",
     "lid_id": "サンボックス330フタ"
   },
   "232092403000": {
@@ -423,14 +423,14 @@
     "id": "220301501000",
     "supplier_name": "愛三工業",
     "box_name": "SP342",
-    "box_model_id": "SP342",
+    "box_model_id": "TP342",
     "lid_id": "サンボックス340フタ"
   },
   "220302401000": {
     "id": "220302401000",
     "supplier_name": "愛三工業",
     "box_name": "SP342",
-    "box_model_id": "SP342",
+    "box_model_id": "TP342",
     "lid_id": "サンボックス340フタ"
   },
   "905013103500": {
@@ -493,7 +493,7 @@
     "id": "256201535000",
     "supplier_name": "愛三工業",
     "box_name": "SP3415",
-    "box_model_id": "SP3415",
+    "box_model_id": "TP341.5",
     "lid_id": "サンボックス340フタ"
   },
   "256202405000": {
@@ -647,7 +647,7 @@
     "id": "114201502000",
     "supplier_name": "アーレスティ",
     "box_name": "SP4625",
-    "box_model_id": "SP4625",
+    "box_model_id": "TP462.5",
     "lid_id": "TP460フタ"
   },
   "171202402000": {
@@ -759,21 +759,21 @@
     "id": "135A02502000",
     "supplier_name": "DENSO",
     "box_name": "SP341",
-    "box_model_id": "SP341",
+    "box_model_id": "TP341",
     "lid_id": "TP340フタ"
   },
   "135A07002000": {
     "id": "135A07002000",
     "supplier_name": "DENSO",
     "box_name": "SP341",
-    "box_model_id": "SP341",
+    "box_model_id": "TP341",
     "lid_id": "TP340フタ"
   },
   "256241501000": {
     "id": "256241501000",
     "supplier_name": "川崎工業",
     "box_name": "SP342",
-    "box_model_id": "SP342",
+    "box_model_id": "TP342",
     "lid_id": "サンボックス340フタ"
   },
   "91552F109000": {
@@ -941,7 +941,7 @@
     "id": "894583304200",
     "supplier_name": "DENSO",
     "box_name": "SP341",
-    "box_model_id": "SP341",
+    "box_model_id": "TP341",
     "lid_id": "サンボックス340フタ"
   },
   "91552F104000": {
@@ -1004,7 +1004,7 @@
     "id": "114201501000",
     "supplier_name": "アーレスティ",
     "box_name": "SP4625",
-    "box_model_id": "SP4625",
+    "box_model_id": "TP462.5",
     "lid_id": "TP460フタ"
   },
   "256802401000": {
@@ -1060,7 +1060,7 @@
     "id": "114452401000",
     "supplier_name": "内山工業",
     "box_name": "SP3425",
-    "box_model_id": "SP3425",
+    "box_model_id": "TP342.5",
     "lid_id": "無蓋"
   },
   "902011207900": {
@@ -1179,7 +1179,7 @@
     "id": "114451501000",
     "supplier_name": "内山工業",
     "box_name": "SP3425",
-    "box_model_id": "SP3425",
+    "box_model_id": "TP342.5",
     "lid_id": "無蓋"
   },
   "135611501000": {
@@ -1326,7 +1326,7 @@
     "id": "238021501000",
     "supplier_name": "臼井国際産業",
     "box_name": "SP341",
-    "box_model_id": "SP341",
+    "box_model_id": "TP341",
     "lid_id": "TP340フタ"
   },
   "122731501000": {

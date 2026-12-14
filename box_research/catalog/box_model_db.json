@@ -63,20 +63,6 @@
       "TP340フタ"
     ]
   },
-  "SP3315": {
-    "id": "SP3315",
-    "type": "TP",
-    "length": 335,
-    "width": 335,
-    "height": 149,
-    "fitting_depth": 7,
-    "rib_thickness": 16,
-    "module_ratio": null,
-    "description": "",
-    "compatible_lids": [
-      "サンボックス330フタ"
-    ]
-  },
   "SP331V": {
     "id": "SP331V",
     "type": "TP",
@@ -88,75 +74,6 @@
     "module_ratio": null,
     "description": "",
     "compatible_lids": []
-  },
-  "SP341": {
-    "id": "SP341",
-    "type": "TP",
-    "length": 502.5,
-    "width": 335,
-    "height": 102.5,
-    "fitting_depth": 10,
-    "rib_thickness": 17,
-    "module_ratio": null,
-    "description": "",
-    "compatible_lids": [
-      "TP340フタ",
-      "サンボックス340フタ"
-    ]
-  },
-  "SP3415": {
-    "id": "SP3415",
-    "type": "TP",
-    "length": 502.5,
-    "width": 335,
-    "height": 148.75,
-    "fitting_depth": 10,
-    "rib_thickness": 16,
-    "module_ratio": null,
-    "description": "",
-    "compatible_lids": [
-      "サンボックス340フタ"
-    ]
-  },
-  "SP342": {
-    "id": "SP342",
-    "type": "TP",
-    "length": 502.5,
-    "width": 335,
-    "height": 195,
-    "fitting_depth": 10,
-    "rib_thickness": 16,
-    "module_ratio": null,
-    "description": "",
-    "compatible_lids": [
-      "サンボックス340フタ"
-    ]
-  },
-  "SP3425": {
-    "id": "SP3425",
-    "type": "TP",
-    "length": 502.5,
-    "width": 335,
-    "height": 241.25,
-    "fitting_depth": 10,
-    "rib_thickness": 16,
-    "module_ratio": null,
-    "description": "",
-    "compatible_lids": []
-  },
-  "SP342501": {
-    "id": "SP342501",
-    "type": "TP",
-    "length": 502.5,
-    "width": 335,
-    "height": 241.25,
-    "fitting_depth": 10,
-    "rib_thickness": 16,
-    "module_ratio": null,
-    "description": "",
-    "compatible_lids": [
-      "TP340フタ"
-    ]
   },
   "SP464": {
     "id": "SP464",
@@ -209,20 +126,6 @@
     "module_ratio": null,
     "description": "",
     "compatible_lids": []
-  },
-  "SP4625": {
-    "id": "SP4625",
-    "type": "TP",
-    "length": 670,
-    "width": 502.5,
-    "height": 241.25,
-    "fitting_depth": 10,
-    "rib_thickness": 16,
-    "module_ratio": null,
-    "description": "",
-    "compatible_lids": [
-      "TP460フタ"
-    ]
   },
   "SP6363B3": {
     "id": "SP6363B3",
@@ -617,11 +520,13 @@
     "module_ratio": null,
     "description": "",
     "compatible_lids": [
+      "TP33蓋(IC)",
       "TP330フタ",
-      "TP33蓋(IC)"
+      "サンボックス330フタ"
     ],
     "aliases": [
-      "サンボックス331.5"
+      "サンボックス331.5",
+      "TP-331.5B"
     ]
   },
   "TP341.5": {
@@ -770,5 +675,22 @@
     "description": "",
     "compatible_lids": [],
     "aliases": []
+  },
+  "TP462.5": {
+    "id": "TP462.5",
+    "type": "TP",
+    "length": 670,
+    "width": 502.5,
+    "height": 241.25,
+    "fitting_depth": 10,
+    "rib_thickness": 16,
+    "module_ratio": null,
+    "description": "",
+    "compatible_lids": [
+      "TP460フタ"
+    ],
+    "aliases": [
+      "TP462.5LB"
+    ]
   }
 }
