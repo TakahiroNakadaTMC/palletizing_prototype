@@ -37,7 +37,7 @@ python .\visualizer\serve_3d_viewer.py --results-dir .\tester\catalog_results\ph
 ### スタンドアロン HTML 生成
 
 ```powershell
-python .\visualizer\visualize.py .\tester\catalog_results\phase5_verified\result_othics_6.json -o .\visualizer\generated_viewers\othics_6.html
+python .\visualizer\visualize.py .\tester\catalog_results\phase5_verified\result_othics_6.json -o .\visualizer\generated_viewers\26413D_15-15.html
 ```
 
 - 直接 JSON を指定して生成できます

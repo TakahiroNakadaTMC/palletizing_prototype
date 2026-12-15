@@ -27,11 +27,11 @@ class CatalogValidationTests(unittest.TestCase):
     def setUpClass(cls):
         cls.catalog, cls.revision = load_catalog(ROOT)
         cls.pallets = catalog_pallets(ROOT)
-        case = resolve_skid_case(cls.catalog["cases"]["test_cases"]["othics_6"], cls.catalog)
-        cls.result = run_catalog_case("othics_6", case, cls.catalog,
+        case = resolve_skid_case(cls.catalog["cases"]["test_cases"]["26413D_15-15"], cls.catalog)
+        cls.result = run_catalog_case("26413D_15-15", case, cls.catalog,
                                      resolve_pallet_spec(case, cls.pallets), cls.revision)
-        case = resolve_skid_case(cls.catalog["cases"]["test_cases"]["othics_7_m20"], cls.catalog)
-        cls.result_unplaced = run_catalog_case("othics_7_m20", case, cls.catalog,
+        case = resolve_skid_case(cls.catalog["cases"]["test_cases"]["26413D_12-11"], cls.catalog)
+        cls.result_unplaced = run_catalog_case("26413D_12-11", case, cls.catalog,
                                               resolve_pallet_spec(case, cls.pallets), cls.revision)
 
     def validate(self, data, catalog=None, revision=None):
@@ -120,7 +120,7 @@ class CatalogValidationTests(unittest.TestCase):
             data[field] = "different"
             self.assertFalse(self.validate(data)["is_pass"])
         changed = copy.deepcopy(self.catalog)
-        changed["cases"]["test_cases"]["othics_6"]["box_list"][0]["count"] += 1
+        changed["cases"]["test_cases"]["26413D_15-15"]["box_list"][0]["count"] += 1
         self.assertFalse(self.validate(self.result, catalog=changed)["is_pass"])
         changed = copy.deepcopy(self.catalog)
         skid = changed["skids"][self.result["skid_id"]]
@@ -328,11 +328,11 @@ class CatalogValidationTests(unittest.TestCase):
 
     def fixture_run(self, directory):
         catalog = copy.deepcopy(self.catalog)
-        catalog["cases"]["test_cases"] = {"othics_6": catalog["cases"]["test_cases"]["othics_6"]}
-        catalog["cases"]["approval_state"] = {"othics_6": True}
+        catalog["cases"]["test_cases"] = {"26413D_15-15": catalog["cases"]["test_cases"]["26413D_15-15"]}
+        catalog["cases"]["approval_state"] = {"26413D_15-15": True}
         path = Path(directory) / "results"
         path.mkdir()
-        (path / "result_othics_6.json").write_text(json.dumps(self.result), encoding="utf-8")
+        (path / "result_26413D_15-15.json").write_text(json.dumps(self.result), encoding="utf-8")
         counts = dict(cases=1, passed=1, failed=0, errors=0,
                       input=self.result["input_boxes_count"],
                       placed=self.result["placed_boxes_count"],
@@ -340,7 +340,7 @@ class CatalogValidationTests(unittest.TestCase):
         manifest = dict(input_mode="part_number", catalog_revision=self.revision,
                         source="catalog_store", counts=counts,
                         cases=[dict(
-                            name="othics_6", result_file="result_othics_6.json", status="PASS",
+                            name="26413D_15-15", result_file="result_26413D_15-15.json", status="PASS",
                             input=self.result["input_boxes_count"],
                             placed=self.result["placed_boxes_count"],
                             unplaced=self.result["unplaced_boxes_count"],
@@ -355,17 +355,17 @@ class CatalogValidationTests(unittest.TestCase):
                  redirect_stdout(StringIO()):
                 reports = Path(directory) / "reports"
                 self.assertEqual(validate_catalog_run(ROOT, results, reports), 0)
-                report = json.loads((reports / "report_othics_6.json").read_text(encoding="utf-8"))
+                report = json.loads((reports / "report_26413D_15-15.json").read_text(encoding="utf-8"))
                 self.assertEqual(report["part_counts"], self.result["part_counts"])
                 self.assertTrue((reports / "validation_report.md").exists())
                 with self.assertRaises(FileExistsError):
                     validate_catalog_run(ROOT, results, reports)
                 data = copy.deepcopy(self.result)
                 data["boxes"][0]["fitting_depth"] += 10
-                (results / "result_othics_6.json").write_text(json.dumps(data), encoding="utf-8")
+                (results / "result_26413D_15-15.json").write_text(json.dumps(data), encoding="utf-8")
                 bad = Path(directory) / "bad"
                 self.assertEqual(validate_catalog_run(ROOT, results, bad), 1)
-                report = json.loads((bad / "report_othics_6.json").read_text(encoding="utf-8"))
+                report = json.loads((bad / "report_26413D_15-15.json").read_text(encoding="utf-8"))
                 self.assertFalse(report["is_pass"])
                 summary = json.loads((bad / "validation_summary.json").read_text(encoding="utf-8"))
                 self.assertEqual(summary["runner_counts"]["passed"], 1)
@@ -385,27 +385,27 @@ class CatalogValidationTests(unittest.TestCase):
                            return_value=(catalog, self.revision)), redirect_stdout(StringIO()):
                     target = Path(directory) / "reports"
                     self.assertEqual(validate_catalog_run(ROOT, results, target), 1)
-                report = json.loads((target / "report_othics_6.json").read_text(encoding="utf-8"))
+                report = json.loads((target / "report_26413D_15-15.json").read_text(encoding="utf-8"))
                 self.assertIn("実行一覧と一致しません", report["violations"][0])
                 summary = json.loads((target / "validation_summary.json").read_text(encoding="utf-8"))
                 self.assertEqual(summary["runner_counts"]["passed"], 1)
                 self.assertEqual(summary["independent_counts"]["passed"], 0)
                 self.assertEqual(summary["independent_counts"]["errors"], 1)
                 self.assertEqual(summary["independent_counts"]["input"], 0)
-                self.assertIn("| othics_6 | ERROR |",
+                self.assertIn("| 26413D_15-15 | ERROR |",
                               (target / "validation_report.md").read_text(encoding="utf-8"))
 
     def test_runner_error_row_failed0_errors1_persists_report(self):
         with tempfile.TemporaryDirectory() as directory:
             catalog, results, manifest = self.fixture_run(directory)
-            manifest["cases"] = [dict(name="othics_6", status="ERROR", error="calculation failed")]
+            manifest["cases"] = [dict(name="26413D_15-15", status="ERROR", error="calculation failed")]
             manifest["counts"] = dict(cases=1, passed=0, failed=0, errors=1, input=0, placed=0, unplaced=0)
             (results / "run_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
             with patch("supervisor.catalog_validation.load_catalog", return_value=(catalog, self.revision)), \
                  redirect_stdout(StringIO()):
                 target = Path(directory) / "report"
                 self.assertEqual(validate_catalog_run(ROOT, results, target), 1)
-                report = json.loads((target / "report_othics_6.json").read_text(encoding="utf-8"))
+                report = json.loads((target / "report_26413D_15-15.json").read_text(encoding="utf-8"))
                 self.assertFalse(report["is_pass"])
                 self.assertIn("計算時エラー", report["violations"][0])
                 summary = json.loads((target / "validation_summary.json").read_text(encoding="utf-8"))
@@ -413,7 +413,7 @@ class CatalogValidationTests(unittest.TestCase):
                 self.assertEqual(summary["runner_counts"]["errors"], 1)
                 self.assertEqual(summary["independent_counts"]["failed"], 0)
                 self.assertEqual(summary["independent_counts"]["errors"], 1)
-                self.assertIn("| othics_6 | ERROR |", (target / "validation_report.md").read_text(encoding="utf-8"))
+                self.assertIn("| 26413D_15-15 | ERROR |", (target / "validation_report.md").read_text(encoding="utf-8"))
 
     def test_manifest_missing_case_revision_wrong_file_and_stale_error_result(self):
         for change in ("missing", "revision", "filename", "case_name", "error"):
@@ -427,8 +427,8 @@ class CatalogValidationTests(unittest.TestCase):
                     manifest["cases"][0]["result_file"] = "..\\result.json"
                 elif change == "case_name":
                     data = copy.deepcopy(self.result)
-                    data["test_name"] = "aisin"
-                    (results / "result_othics_6.json").write_text(json.dumps(data), encoding="utf-8")
+                    data["test_name"] = "10194030J_11"
+                    (results / "result_26413D_15-15.json").write_text(json.dumps(data), encoding="utf-8")
                     manifest["counts"] = dict(
                         cases=1, passed=1, failed=0, errors=0,
                         input=self.result["input_boxes_count"],
@@ -444,7 +444,7 @@ class CatalogValidationTests(unittest.TestCase):
                     if change in ("case_name", "error"):
                         target = Path(directory) / "report"
                         self.assertEqual(validate_catalog_run(ROOT, results, target), 1)
-                        report = json.loads((target / "report_othics_6.json").read_text(encoding="utf-8"))
+                        report = json.loads((target / "report_26413D_15-15.json").read_text(encoding="utf-8"))
                         self.assertFalse(report["is_pass"])
                     else:
                         with self.assertRaises(ValueError):

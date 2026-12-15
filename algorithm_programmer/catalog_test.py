@@ -106,7 +106,7 @@ class CatalogCalculationTests(unittest.TestCase):
         return data, case
 
     def test_shared_non_tp_model_and_quantities(self):
-        case = self.catalog["cases"]["test_cases"]["othics_6"]
+        case = self.catalog["cases"]["test_cases"]["26413D_15-15"]
         result = self.calculate(case)
         self.assertEqual(result["algorithm_mode"], "single")
         self.assertEqual({box["box_model_id"] for box in result["boxes"]}, {"サンボックス#22H"})
@@ -116,9 +116,9 @@ class CatalogCalculationTests(unittest.TestCase):
         self.assertTrue(self.independently_validate(result)["is_pass"])
 
     def test_shared_tp_model_and_quantities(self):
-        case = copy.deepcopy(self.catalog["cases"]["test_cases"]["aisin_7"])
+        case = copy.deepcopy(self.catalog["cases"]["test_cases"]["1019ZF_17"])
         case["name"] = "tp_alias_fixture"
-        case["box_list"] = (self.catalog["cases"]["test_cases"]["aisin_9"]["box_list"]
+        case["box_list"] = (self.catalog["cases"]["test_cases"]["1019ZOGAC_8"]["box_list"]
                             + case["box_list"])
         catalog = copy.deepcopy(self.catalog)
         catalog["skids"]["TP-ALIAS"] = dict(
@@ -230,7 +230,7 @@ class CatalogCalculationTests(unittest.TestCase):
         self.assertTrue(self.independently_validate(result, data)["is_pass"])
 
     def test_aisin4_keeps_different_heights_only_on_last_layer(self):
-        case = self.catalog["cases"]["test_cases"]["aisin_4"]
+        case = self.catalog["cases"]["test_cases"]["10198K_14-14-2"]
         result = self.calculate(case)
         self.assert_quantities(result, case)
         self.assertEqual(result["placed_boxes_count"], 30)
@@ -246,7 +246,7 @@ class CatalogCalculationTests(unittest.TestCase):
         self.assertTrue(report["is_pass"], report["violations"])
 
     def test_aisin_4_m10_places_seven_lidded_boxes_under_seven_lidless_boxes(self):
-        case = self.catalog["cases"]["test_cases"]["aisin_4_m10"]
+        case = self.catalog["cases"]["test_cases"]["10198K_4-3-7"]
         result = self.calculate(case)
         self.assert_quantities(result, case)
         self.assertEqual(result["placed_boxes_count"], 14)
@@ -268,8 +268,8 @@ class CatalogCalculationTests(unittest.TestCase):
 
     def test_nok_mixed_cases_prefer_gap_free_intermediate_layers(self):
         expected = {
-            "nok_m20": (19, 8, 2),
-            "nok_p20": (27, 12, 3),
+            "48150A_2-6-5-14": (19, 8, 2),
+            "48150A_4-8-7-20": (27, 12, 3),
         }
         for name, (placed_count, unplaced_count, expected_layer_count) in expected.items():
             with self.subTest(case=name):
@@ -287,7 +287,7 @@ class CatalogCalculationTests(unittest.TestCase):
 
     def test_single_layer_mixes_different_heights_with_valid_top_support(self):
         data = copy.deepcopy(self.catalog)
-        case = copy.deepcopy(data["cases"]["test_cases"]["aisin_4"])
+        case = copy.deepcopy(data["cases"]["test_cases"]["10198K_14-14-2"])
         case["name"] = "single_layer_mixed_height"
         case["box_list"] = [dict(part_number=row["part_number"], count=2)
                             for row in case["box_list"]]
@@ -408,11 +408,11 @@ class CatalogCalculationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory) / "result.json"
             command = [sys.executable, str(ROOT / "algorithm_programmer" / "cli.py")]
-            saved = subprocess.run(command + ["--catalog-case", "othics_6", "-o", str(target)],
+            saved = subprocess.run(command + ["--catalog-case", "26413D_15-15", "-o", str(target)],
                                    capture_output=True, encoding="utf-8")
             self.assertEqual(saved.returncode, 0, saved.stderr)
             saved_data = json.loads(target.read_text(encoding="utf-8"))
-            case = self.catalog["cases"]["test_cases"]["othics_6"]
+            case = self.catalog["cases"]["test_cases"]["26413D_15-15"]
             self.assert_quantities(saved_data, case)
             source = Path(directory) / "case.json"
             source.write_text(json.dumps(case, ensure_ascii=False), encoding="utf-8")
@@ -435,18 +435,18 @@ class CatalogCalculationTests(unittest.TestCase):
                                      capture_output=True, encoding="utf-8")
             self.assertNotEqual(invalid.returncode, 0)
             self.assertIn("UNKNOWN", invalid.stderr)
-            ambiguous = subprocess.run(command + [str(source), "--catalog-case", "othics_6"],
+            ambiguous = subprocess.run(command + [str(source), "--catalog-case", "26413D_15-15"],
                                        capture_output=True, encoding="utf-8")
             self.assertNotEqual(ambiguous.returncode, 0)
             invalid_geometry = subprocess.run(
-                command + ["--catalog-case", "othics_m20", "-o", str(target)],
+                command + ["--catalog-case", "26410602N_3", "-o", str(target)],
                 capture_output=True, encoding="utf-8")
             self.assertEqual(invalid_geometry.returncode, 1, invalid_geometry.stderr)
             self.assertFalse(json.loads(target.read_text(encoding="utf-8"))["summary"]["is_valid"])
 
     def test_batch_isolated_outputs_adoption_errors_and_manifest(self):
         data = copy.deepcopy(self.catalog)
-        selected = self.catalog["cases"]["test_cases"]["othics_6"]
+        selected = self.catalog["cases"]["test_cases"]["26413D_15-15"]
         data["cases"] = dict(test_cases={"ok": selected, "bad": selected, "skip": selected},
                              approval_state={"ok": True, "bad": True, "skip": False})
         with tempfile.TemporaryDirectory() as directory:
@@ -473,7 +473,7 @@ class CatalogCalculationTests(unittest.TestCase):
 
     def test_batch_exit_code_distinguishes_unplaced_from_constraint_fail(self):
         data = copy.deepcopy(self.catalog)
-        case = self.catalog["cases"]["test_cases"]["othics_6_p10"]
+        case = self.catalog["cases"]["test_cases"]["26413D_17-17"]
         data["cases"] = dict(test_cases={"one": case}, approval_state={"one": True})
         result = self.calculate(case)
         self.assertGreater(result["unplaced_boxes_count"], 0)

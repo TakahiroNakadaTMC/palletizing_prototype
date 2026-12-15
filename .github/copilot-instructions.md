@@ -45,7 +45,7 @@ python .\visualizer\serve_3d_viewer.py --results-dir .\tester\catalog_results\my
 - 終了コードだけでなく実行一覧、PASS/FAIL/ERROR、投入・配置・未配置数を確認します。
 - 独立検証は実行一覧と現在のDB・ケース・パレットとの整合性を確認します。
 - 既存の古い結果を今回の結果として使いません。DB編集後は再計算します。
-- 単一ケースは `python .\algorithm_programmer\cli.py --catalog-case othics_6 -o <出力JSON>`。
+- 単一ケースは `python .\algorithm_programmer\cli.py --catalog-case 26413D_15-15 -o <出力JSON>`。
 - 廃止済みのケース生成、一括ループ、旧形式への変換手順を復活させません。
 
 ## 計算と安全条件

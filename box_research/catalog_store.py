@@ -150,6 +150,11 @@ def validate_catalog(data: Dict[str, Any]) -> None:
         if (not isinstance(old, str) or not old or old in data["pallets"]["pallets"]
                 or not isinstance(current, str) or current not in data["pallets"]["pallets"]):
             raise ValueError("パレット型番変更履歴の参照先が不正です")
+    case_history = migration.get("case_id_history", {})
+    if not isinstance(case_history, dict) or any(
+            not isinstance(old, str) or not old or not isinstance(current, str) or not current
+            or old == current for old, current in case_history.items()):
+        raise ValueError("ケースID変更履歴の形式が不正です")
     removal = migration.get("lid_name_field_removal", {})
     if not isinstance(removal, dict) or any(
             not isinstance(item, dict) or set(item) != {"name", "description"}

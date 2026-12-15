@@ -89,7 +89,7 @@ python .\tester\run_tests.py --output-dir .\tester\catalog_results\my_run
 単一の保存済みケースを計算する場合：
 
 ```powershell
-python .\algorithm_programmer\cli.py --catalog-case othics_6 -o .\tester\catalog_results\result_othics_6.json
+python .\algorithm_programmer\cli.py --catalog-case 26413D_15-15 -o .\tester\catalog_results\result_othics_6.json
 ```
 
 ### 3. 独立検証する
@@ -132,7 +132,7 @@ ERRORを選ぶと直前の荷姿・数量・箱の詳細を消し、積み順の
 変更前に実行した150ケースの結果も過去記録として開けます。現在の152ケースの結果として使う場合は、更新後のケース一式で再計算してください。計算できたケースの単独HTMLも生成できます。
 
 ```powershell
-python .\visualizer\visualize.py .\tester\catalog_results\my_run\result_othics_6.json -o .\tester\catalog_results\my_run\othics_6.html
+python .\visualizer\visualize.py .\tester\catalog_results\my_run\result_othics_6.json -o .\tester\catalog_results\my_run\26413D_15-15.html
 ```
 
 結果は計算時点の記録として表示し、現在のDBで書き換えません。
@@ -205,7 +205,7 @@ ID入力ルール導入時に `1019430J` を `10194030J`（1019・4・030・J）
 実行できた145ケースは投入2992箱・配置2512箱・未配置480箱です。
 ERRORの5ケースは `26411F` のパレット未登録による計算停止で、計140箱は未計算です。
 全ケースの予定投入は3132箱、実行一覧への記録漏れは0件です。
-FAILは従来からの `aisin_10_m20` と `othics_m20` です。
+FAILは従来からの `1019ZOGAE_3` と `26410602N_3` です。
 
 ```powershell
 python -m unittest discover -s algorithm_programmer -p "*_test.py"
@@ -231,7 +231,7 @@ node --test .\visualizer\guide_logic.test.js
 旧DB・旧ケースを削除した状態で現行150ケースを再計算し、独立検証しました。
 結果は148件PASS・2件FAIL・実行エラー0件、
 投入3132箱・配置2588箱・未配置544箱です。
-`aisin_10_m20` と `othics_m20` は配置0箱の既知FAILです。
+`1019ZOGAE_3` と `26410602N_3` は配置0箱の既知FAILです。
 全150件で品番・配置座標・回転・積み順・支持関係・数量が廃止前の結果と一致しました。
 品番362件・共通モデル81件・蓋24件・ケース150件と、その登録値は変更していません。
 生成結果・レポートはGit管理外です。

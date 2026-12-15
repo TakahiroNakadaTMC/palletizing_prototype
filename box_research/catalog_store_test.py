@@ -389,6 +389,15 @@ class CatalogStoreTest(CatalogFixture, unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "maker"):
             validate_catalog(draft)
 
+    def test_case_id_history_must_be_well_formed(self):
+        draft = copy.deepcopy(self.data)
+        draft["migration"]["case_id_history"] = {"OLD-CASE": "NEW-CASE"}
+        validate_catalog(draft)
+        for history in ({"A": "A"}, {"": "B"}, {"A": 5}, []):
+            draft["migration"]["case_id_history"] = history
+            with self.subTest(history=history), self.assertRaisesRegex(ValueError, "ケースID変更履歴"):
+                validate_catalog(draft)
+
     def test_part_supplier_must_be_registered_in_supplier_table(self):
         draft = copy.deepcopy(self.data)
         draft["parts"][self.part_id]["supplier_name"] = "Unregistered"

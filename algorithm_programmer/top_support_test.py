@@ -514,7 +514,7 @@ class RevisedRealLayoutTests(unittest.TestCase):
         return result, engine
 
     def test_aisin7_and_othics9_have_requested_partial_top(self):
-        for name in ("aisin_7", "othics_9"):
+        for name in ("1019ZF_17", "26413807E_34"):
             with self.subTest(name=name):
                 result, _ = self.run_case(name)
                 self.assertGreaterEqual(result.summary["total_layers"], 2)
@@ -529,12 +529,12 @@ class RevisedRealLayoutTests(unittest.TestCase):
                 self.assertLessEqual(len(layers[-1]), len(layers[0]))
 
     def test_aisin_three_of_four_top_is_not_silently_allowed(self):
-        result, _ = self.run_case("aisin")
+        result, _ = self.run_case("10194030J_11")
         self.assertEqual(len(result.boxes), 9)
         self.assertEqual(sum(b["count"] for b in result.unplaced_boxes), 2)
 
     def test_short_y_split_candidates_are_centered(self):
-        for name, per_layer in (("aisin_10", 4), ("aisin_9", 4), ("arresuthi_2", 3)):
+        for name, per_layer in (("1019ZOGAE_4", 4), ("1019ZOGAC_8", 4), ("11472002A_11", 3)):
             with self.subTest(name=name):
                 result, engine = self.run_case(name)
                 spec = self.db[result.boxes[0].box_id]
@@ -550,11 +550,11 @@ class RevisedRealLayoutTests(unittest.TestCase):
                                            engine.pallet.width / 2)
                 self.assertEqual(len({(b.x, b.y) for b in columns}), 1)
                 self.assertTrue(engine._top_support(base)["is_valid"])
-                if name in ("aisin_10", "aisin_9"):
+                if name in ("1019ZOGAE_4", "1019ZOGAC_8"):
                     self.assertEqual(result.summary["top_support"]["corners_supported"], [True] * 4)
 
     def test_short_x_rows_are_centered_where_split_layout_is_selected(self):
-        for name in ("nok_2", "othics_6", "othics_7"):
+        for name in ("48150001B_31", "26413D_15-15", "26413D_15-14"):
             with self.subTest(name=name):
                 result, engine = self.run_case(name)
                 for index in {b.layer_index for b in result.boxes}:
@@ -567,12 +567,12 @@ class RevisedRealLayoutTests(unittest.TestCase):
                                 engine.pallet.length / 2)
 
     def test_nittan_long_side_is_x(self):
-        result, _ = self.run_case("nittan_2")
+        result, _ = self.run_case("49190UNTO_9")
         bounds = result.summary["bounding_box"]
         self.assertGreaterEqual(bounds["x_span"], bounds["y_span"])
 
     def test_othics4_uses_corners_and_center(self):
-        result, _ = self.run_case("othics_4")
+        result, _ = self.run_case("26412D_5")
         support = result.summary["top_support"]
         self.assertEqual(len(result.boxes), 5)
         self.assertEqual(result.summary["total_layers"], 1)
@@ -581,7 +581,7 @@ class RevisedRealLayoutTests(unittest.TestCase):
         self.assertFalse(support["long_edge_exception"])
 
     def test_revised_weak_top_cases_meet_opposed_edges_or_four_corners(self):
-        for name in ("aisin_4", "othics_2", "roki"):
+        for name in ("10198K_14-14-2", "26411F_16-8-4", "35810F_28"):
             with self.subTest(name=name):
                 skid_id = self.catalog["cases"]["test_cases"][name]["skid_id"]
                 if skid_incomplete(self.catalog["skids"][skid_id]):
@@ -595,13 +595,13 @@ class RevisedRealLayoutTests(unittest.TestCase):
                                 min(edges.values()) >= 670)
 
     def test_aisin3_prefers_equal_layers_before_envelope_occupancy(self):
-        result, _ = self.run_case("aisin_3")
+        result, _ = self.run_case("10197H_12")
         self.assertEqual([sum(b.layer_index == i for b in result.boxes) for i in (0, 1)], [6, 6])
         self.assertEqual(max(b.top_z for b in result.boxes), 410)
         self.assertEqual(result.summary["top_support"]["corners_supported"], [True] * 4)
 
     def test_aisin5_has_no_case_specific_unplacement_rule(self):
-        result, _ = self.run_case("aisin_5")
+        result, _ = self.run_case("10196017B_10")
         self.assertEqual(len(result.boxes), 9)
         self.assertEqual([sum(b.layer_index == i for b in result.boxes) for i in range(1)], [9])
         self.assertEqual(sum(b["count"] for b in result.unplaced_boxes), 1)
@@ -609,7 +609,7 @@ class RevisedRealLayoutTests(unittest.TestCase):
         self.assertTrue(result.summary["top_support"]["center_supported"])
 
     def test_aisin4_top_uses_lower_columns_and_places_all_boxes(self):
-        result, _ = self.run_case("aisin_4")
+        result, _ = self.run_case("10198K_14-14-2")
         self.assertEqual(len(result.boxes), 30)
         self.assertEqual(result.unplaced_boxes, [])
         self.assertEqual([sum(b.layer_index == i for b in result.boxes) for i in range(5)],
@@ -621,14 +621,14 @@ class RevisedRealLayoutTests(unittest.TestCase):
         self.assertEqual(result.summary["top_support"]["corners_supported"], [True] * 4)
 
     def test_arresuthi2_stops_at_nine_under_configured_area_rule(self):
-        result, _ = self.run_case("arresuthi_2")
+        result, _ = self.run_case("11472002A_11")
         self.assertEqual([sum(b.layer_index == i for b in result.boxes) for i in range(3)],
                          [3, 3, 3])
         self.assertEqual(sum(b["count"] for b in result.unplaced_boxes), 2)
         self.assertGreaterEqual(result.summary["top_support"]["support_area_ratio"], 0.67)
 
     def test_narrow_multicorner_real_layouts_are_replaced(self):
-        for name, missing in (("nok_2", 1), ("othics_3", 0)):
+        for name, missing in (("48150001B_31", 1), ("26413807E_15", 0)):
             with self.subTest(name=name):
                 result, _ = self.run_case(name)
                 self.assertGreaterEqual(result.summary["total_layers"], 1)
@@ -640,7 +640,7 @@ class RevisedRealLayoutTests(unittest.TestCase):
                 self.assertGreaterEqual(result.summary["top_support"]["support_area_ratio"], 0.67)
 
     def test_aisin_3_p10_compact_five_box_pattern(self):
-        result, _ = self.run_case("aisin_3_p10")
+        result, _ = self.run_case("10197H_5")
         self.assertEqual(len(result.boxes), 5)
         self.assertEqual(result.unplaced_boxes, [])
         bounds = result.summary["bounding_box"]
@@ -648,7 +648,7 @@ class RevisedRealLayoutTests(unittest.TestCase):
         self.assertEqual(sorted(b.rotation for b in result.boxes), [0, 0, 0, 90, 90])
 
     def test_nok_2_centered_rectangle_places_thirty(self):
-        result, _ = self.run_case("nok_2")
+        result, _ = self.run_case("48150001B_31")
         self.assertEqual(len(result.boxes), 30)
         self.assertEqual([sum(b.layer_index == i for b in result.boxes)
                           for i in range(6)], [5] * 6)
@@ -682,7 +682,7 @@ class RevisedRealLayoutTests(unittest.TestCase):
                 self.assertTrue(engine._column_stack_is_allowed(spec, b, lower))
 
     def test_validator_rejects_stale_success_summary_with_configured_area_shortfall(self):
-        result, engine = self.run_case("arresuthi_2")
+        result, engine = self.run_case("11472002A_11")
         data = result.to_dict()
         data["pallet"]["max_x_span"] = 2000
         data["pallet"]["max_y_span"] = 2000

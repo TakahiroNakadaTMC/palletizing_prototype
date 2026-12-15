@@ -35,9 +35,11 @@ algorithm_programmer/
 
 ### 品番方式の計算（第4段階）
 
+ケースIDは `スキッドID_数量` 形式です。以降の検証記録に出るケースIDは記録時点の旧IDです。現行IDとの対応は `box_research/catalog/migration.json` の `case_id_history` を参照してください。
+
 ```powershell
 # 保存済みケースを名前で指定（採否にかかわらず明示した1件を実行）
-python .\algorithm_programmer\cli.py --catalog-case othics_6 -o .\tester\catalog_results\othics_6.json
+python .\algorithm_programmer\cli.py --catalog-case 26413D_15-15 -o .\tester\catalog_results\26413D_15-15.json
 
 # box_listがpart_numberとcountのケースJSONも実行可能
 python .\algorithm_programmer\cli.py .\my_part_case.json -o .\tester\catalog_results\my_case.json
@@ -405,11 +407,11 @@ python -m unittest algorithm_programmer.corner_support_test algorithm_programmer
 
 ```bash
 # 保存済みケース名で実行
-python3 algorithm_programmer/cli.py --catalog-case aisin
+python3 algorithm_programmer/cli.py --catalog-case 10194030J_11
 
 # 結果をJSONファイルに出力
 python3 algorithm_programmer/cli.py \
-  --catalog-case aisin \
+  --catalog-case 10194030J_11 \
   -o tester/catalog_results/manual/result_aisin.json
 ```
 

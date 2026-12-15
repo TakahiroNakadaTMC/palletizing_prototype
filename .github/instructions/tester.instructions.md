@@ -11,7 +11,7 @@ description: "パレタイズのテスト実行、結果JSONの確認、未配�
 ## 担当範囲と確認事項
 - 入力は `box_research/catalog/test_cases.json`。採用状態がtrueのケースだけを一括実行する。
 - `python .\tester\run_tests.py --output-dir .\tester\catalog_results\my_run`。保存先は未使用のフォルダにする。
-- 単一ケースは `python .\algorithm_programmer\cli.py --catalog-case othics_6 -o <出力JSON>`。
+- 単一ケースは `python .\algorithm_programmer\cli.py --catalog-case 26413D_15-15 -o <出力JSON>`。
 - 一括結果の `run_manifest.json`、各結果の `input_boxes_count`・`placed_boxes_count`・`unplaced_boxes_count` を確認する。
 - `input_parts`・`part_counts`・`unplaced_boxes` で品番別数量の保存と未配置理由を確認する。
 - FAIL/ERRORを含む一括実行は非0終了。終了コードだけでなく一覧・診断情報も確認する。
