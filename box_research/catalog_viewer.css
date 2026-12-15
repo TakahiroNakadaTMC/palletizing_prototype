@@ -33,10 +33,10 @@ td.actions button { margin: 0; }
 /* 仕入先対応表: 仕入先（1列目）は4桁分の狭い幅、仕入先名は折り返さない */
 .suppliers-table td { white-space: nowrap; }
 .suppliers-table th:nth-child(1), .suppliers-table td:nth-child(1) { width: 6rem; }
-/* ケース: 説明（2列目）と品番／箱名称・数量（5列目）だけを折り返して縮める */
-.cases-table td:not(:nth-child(2)):not(:nth-child(5)) { white-space: nowrap; }
-.cases-table td:nth-child(2) { max-width: 20rem; }
-.cases-table td:nth-child(5) { max-width: 32rem; }
+/* ケース: 品番／箱モデル・蓋・数量（4列目、品番ごとに改行）と説明（6列目）だけを折り返して縮める */
+.cases-table td:not(:nth-child(4)):not(:nth-child(6)) { white-space: nowrap; }
+.cases-table td:nth-child(4) { white-space: pre-line; max-width: 32rem; }
+.cases-table td:nth-child(6) { max-width: 20rem; }
 .model-row-id { grid-template-columns: minmax(12rem, 2fr) minmax(8rem, 1fr); }
 .model-row-size { grid-template-columns: repeat(3, minmax(8rem, 1fr)); }
 .model-row-fit { grid-template-columns: repeat(2, minmax(8rem, 1fr)); }
@@ -51,6 +51,9 @@ td.actions button { margin: 0; }
 .pallet-row-model { grid-template-columns: minmax(12rem, 2fr) minmax(8rem, 1fr); }
 .pallet-row-size { grid-template-columns: repeat(3, minmax(8rem, 1fr)); }
 .pallet-row-id { grid-template-columns: 1fr; }
+.case-row-id { grid-template-columns: minmax(12rem, 1fr) minmax(12rem, 1fr); }
+.case-skid-info { padding: .5rem .75rem; background: #eef2f9; border: 1px solid #c6cfdf; border-radius: 5px; font-size: .9rem; }
+.case-skid-info > div { margin: .15rem 0; }
 .lid-row-fit { grid-template-columns: repeat(2, minmax(8rem, 1fr)); }
 .error, #form-error { color: #a71c24; white-space: pre-wrap; }
 .success { color: #166239; }
@@ -66,7 +69,7 @@ dialog::backdrop { background: #17233b88; }
 .skid-row-limits { grid-template-columns: repeat(3, minmax(9rem, 1fr)); }
 .skid-row-pallet { grid-template-columns: 1fr; }
 @media (max-width: 600px) {
-  .skid-row-id, .skid-row-limits, .model-row-id, .model-row-size, .model-row-fit, .lid-row-id, .lid-row-size, .lid-row-fit, .pallet-row-model, .pallet-row-size { grid-template-columns: 1fr; }
+  .skid-row-id, .skid-row-limits, .model-row-id, .model-row-size, .model-row-fit, .lid-row-id, .lid-row-size, .lid-row-fit, .pallet-row-model, .pallet-row-size, .case-row-id { grid-template-columns: 1fr; }
   .skid-row-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 fieldset { border: 1px solid #c6cfdf; }

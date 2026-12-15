@@ -81,11 +81,12 @@
     && ['max_x_span', 'max_y_span', 'max_height'].every(key => Number.isFinite(skid.pallet[key]) && skid.pallet[key] > 0)
     && skid.part_numbers?.length);
   const skidPallet = skid => skid?.pallet_id ? state.data.pallets[skid.pallet_id] : null;
+  // 品番ごとに1行。箱名称は一覧に出さず、箱モデルと固定蓋を表示する。
   function caseLabel(caseData) {
     return caseData.box_list.map(row => {
       const part = state.data.parts[row.part_number];
-      return `${row.part_number} / ${part?.box_name ?? '品番なし'} × ${row.count}`;
-    }).join('、');
+      return `${row.part_number} / ${part ? `${part.box_model_id} / ${part.lid_id}` : '品番なし'} × ${row.count}`;
+    }).join('\n');
   }
   const MODEL_TYPE_ORDER = { TP: 0, NON_TP: 1 };
   const LID_TYPE_ORDER = { NONE: 0, TP: 1, OTHER: 2 };
@@ -166,8 +167,8 @@
       default: {
         const skid = state.data.skids[record.skid_id];
         const blocked = !skid ? ' ⚠ 計算ブロック（スキッド情報なし）' : skidComplete(skid) ? '' : ' ⚠ 計算ブロック（未設定）';
-        return [`${id}${blocked}`, record.description, record.supplier_name, record.skid_id || '未設定', caseLabel(record),
-          skid ? skidLimits(skid) : '—', skid ? (skid.updated_at ? skid.updated_at.slice(0, 10) : '未保存') : '—'];
+        return [`${id}${blocked}`, record.supplier_name, record.skid_id || '未設定', caseLabel(record),
+          skid ? skidLimits(skid) : '—', record.description, skid ? (skid.updated_at ? skid.updated_at.slice(0, 10) : '未保存') : '—'];
       }
     }
   }
@@ -178,7 +179,7 @@
     pallets: ['パレット型番', 'モデル', '本体 L × W × H (mm)', 'メーカー', '利用可能な仕入先'],
     skids: ['スキッドID', '仕入先名', 'パレット', '荷山最大L × W × H (mm)', '候補品番', '更新日時', '履歴'],
     suppliers: ['仕入先', '仕入先名'],
-    cases: ['ケースID', '説明', '仕入先', 'スキッド', '品番／箱名称・数量', '荷山上限 L × W × H (mm)', 'スキッド更新']
+    cases: ['ケースID', '仕入先', 'スキッド', '品番／箱モデル・蓋・数量', '荷山上限 L × W × H (mm)', '説明', 'スキッド更新']
   };
   function render() {
     $('db-tabs').hidden = caseMode;
@@ -554,10 +555,17 @@
     const supplier = field('supplier_name', '仕入先（先に選択）', 'select', record.supplier_name || supplierList[0], supplierList.map(name => [name, name]));
     supplier.parentElement.append(node('small', '先に仕入先を選びます。変更すると入力中の数量はクリアされます', { className: 'muted' }));
     const skidInput = field('skid_id', 'スキッド', 'select', record.skid_id, []);
-    skidInput.parentElement.append(node('small', '選んだ仕入先のスキッドだけ表示します。パレットと荷山上限はスキッドDBから表示し、ここでは編集できません。変更すると数量はクリアされます', { className: 'muted' }));
+    skidInput.parentElement.append(node('small', '選んだ仕入先のスキッドだけ表示します。変更すると数量はクリアされます', { className: 'muted' }));
     const description = field('description', '説明・検証目的', 'textarea', record.description);
     description.required = true;
     description.parentElement.append(node('small', '必須。検証の目的や実荷姿の内容を入力します', { className: 'muted' }));
+    // 1行目: ケースID・仕入先、2行目: スキッド、続けてスキッド情報、説明の順に全幅で並べる
+    const skidInfo = node('div', null, { id: 'case-skid-info', className: 'case-skid-info' });
+    const skidBlocked = node('p', null, { id: 'case-skid-blocked', className: 'error', hidden: true });
+    skidInput.parentElement.style.gridColumn = '1 / -1';
+    description.parentElement.style.gridColumn = '1 / -1';
+    skidInfo.style.gridColumn = skidBlocked.style.gridColumn = '1 / -1';
+    $('fields').append(fieldRow('case-row-id', ['id', 'supplier_name']), skidInput.parentElement, skidInfo, skidBlocked, description.parentElement);
     state.editing.lines = clone(record.box_list || []);
     state.editing.supplier = supplier.value;
     state.editing.skid = record.skid_id || '';
@@ -601,9 +609,16 @@
     const skid = selectedSkid();
     const pallet = skidPallet(skid);
     const complete = skidComplete(skid);
-    $('case-skid-info').textContent = skid
-      ? `パレット: ${pallet ? `${pallet.id} / ${pallet.model} (${dimension(pallet)} mm)` : '未設定'} / 荷山上限 L × W × H: ${skidLimits(skid)} mm / スキッド更新: ${skid.updated_at || '未保存'}`
-      : 'スキッドを選択してください。パレット情報と荷山上限はスキッドDBから表示します。';
+    const info = $('case-skid-info');
+    if (skid) {
+      const row = (label, value) => { const line = node('div'); line.append(node('strong', `${label}: `), document.createTextNode(value)); return line; };
+      info.replaceChildren(
+        row('パレット', pallet ? `${pallet.id} / ${pallet.model} (${dimension(pallet)} mm)` : '未設定'),
+        row('荷山上限 L × W × H', `${skidLimits(skid)} mm`),
+        row('スキッド更新', skid.updated_at || '未保存'));
+    } else {
+      info.replaceChildren(node('span', 'スキッドを選択してください。パレット・荷山上限はスキッドDBから表示します（ここでは編集できません）。', { className: 'muted' }));
+    }
     $('case-skid-blocked').hidden = complete || !skid;
     $('case-skid-blocked').textContent = skid && !complete ? 'このスキッドは未設定項目があるため新規ケースを作成できず、計算もブロックされます。既存ケースの数量編集は可能です。' : '';
     const validParts = new Set((skid?.part_numbers || []).filter(partId => state.data.parts[partId]?.supplier_name === $('field-supplier_name').value));

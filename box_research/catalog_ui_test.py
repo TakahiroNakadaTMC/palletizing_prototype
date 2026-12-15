@@ -416,7 +416,10 @@ async function save() {
   assert(el('field-skid_id').value==='0001AA', 'existing fixture case selects KEY2');
   assert(!el('field-pallet_id') && !el('field-max_x_span') && el('case-skid-info').textContent.includes('1360'), 'case conditions are derived read-only text');
   assert([...el('fields').querySelectorAll('[name]')].map(input => input.name).join() === 'id,supplier_name,skid_id,description', 'case editor input order is id, supplier, skid, description');
-  assert(el('fields').textContent.includes('登録後は変更できません') && el('fields').textContent.includes('パレットと荷山上限はスキッドDBから表示'), 'case editor shows input rules');
+  const caseOrder = [...el('fields').children].map(child => child.id || child.className.split(' ').pop() || child.querySelector('[name]')?.name);
+  assert(caseOrder.join() === 'case-row-id,' + [...el('fields').children].slice(1).map(child => child.id || child.querySelector('[name]')?.name).join() && [...el('fields').children].slice(1).map(child => child.id || child.querySelector('[name]')?.name).join() === 'skid_id,case-skid-info,case-skid-blocked,description', 'case editor rows: id+supplier, skid, skid info, blocked notice, description');
+  assert(['パレット:', '荷山上限 L × W × H:', 'スキッド更新:'].every(label => el('case-skid-info').textContent.includes(label)) && el('case-skid-info').parentElement === el('fields'), 'skid info panel shows labeled pallet, limits and update rows under the skid field');
+  assert(el('fields').textContent.includes('登録後は変更できません') && el('fields').textContent.includes('選んだ仕入先のスキッドだけ表示します'), 'case editor shows input rules');
   click('cancel-edit');
   click('add'); field('id','ui_case'); field('description','UI test case');
   const caseSupplier = el('field-supplier_name');
@@ -456,8 +459,8 @@ async function save() {
   assert(el('line-summary').textContent.includes('選択品番数: 1') && el('line-summary').textContent.includes('箱数合計: 3'), 'case quantity summary');
   submit(); await save();
   assert(row('ui_case').textContent.includes('00010'), 'new case saved');
-  assert([...d.querySelectorAll('#table-head th')].map(th => th.textContent).join() === 'ケースID,説明,仕入先,スキッド,品番／箱名称・数量,荷山上限 L × W × H (mm),スキッド更新,採用,操作' && d.querySelector('table').classList.contains('cases-table'), 'case list columns');
-  const caseSkids = [...el('table-body').children].map(tr => tr.children[3].textContent);
+  assert([...d.querySelectorAll('#table-head th')].map(th => th.textContent).join() === 'ケースID,仕入先,スキッド,品番／箱モデル・蓋・数量,荷山上限 L × W × H (mm),説明,スキッド更新,採用,操作' && d.querySelector('table').classList.contains('cases-table'), 'case list columns');
+  const caseSkids = [...el('table-body').children].map(tr => tr.children[2].textContent);
   assert(caseSkids.length > 1 && caseSkids.every((value, index) => index === 0 || caseSkids[index - 1] <= value), 'cases are listed in skid id order');
   const approval = row('ui_case').querySelector('input[type="checkbox"]');
   assert(!approval.checked, 'new case starts unapproved');
@@ -468,6 +471,9 @@ async function save() {
   count2.value='4'; count2.dispatchEvent(new w.Event('input',{bubbles:true}));
   submit(); await save();
   assert(row('ui_case').textContent.includes('× 4'), 'case edit persisted');
+  const partCell = row('ui_case').children[3].textContent;
+  const partInfo = (await (await fetch('/api/catalog')).json()).parts['00010'];
+  assert(partCell === `00010 / ${partInfo.box_model_id} / ${partInfo.lid_id} × 4` && !partCell.includes(partInfo.box_name), 'case list shows part, model, lid and quantity without box name');
   const saved = await (await fetch('/api/catalog')).json();
   const savedCase = saved.cases.test_cases.ui_case;
   assert(savedCase.skid_id === '0001XA' && !('pallet_id' in savedCase) && !('pallet' in savedCase), 'case saves only skid reference, not pallet data');
