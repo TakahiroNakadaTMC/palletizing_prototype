@@ -215,7 +215,14 @@ async function save() {
   assert(mappingPlan.parts && mappingPlan.suppliers && JSON.stringify(mappingPlan.parts)===JSON.stringify(mappingSave.parts)
     && JSON.stringify(mappingPlan.suppliers)===JSON.stringify(mappingSave.suppliers), 'preview includes all dirty collections unchanged from save');
   tab('suppliers');
-  click('add'); field('id','0003'); field('supplier_name','Supplier A'); submit(); await save();
+  click('add'); field('id','0000'); field('supplier_name','Supplier Z');
+  assert(el('editor').textContent.includes('半角数字4桁（例 0001）') && el('editor').textContent.includes('英数字は半角、カナは全角'), 'supplier editor shows input rules');
+  submit(); await save();
+  assert([...el('table-body').children].map(tr => tr.dataset.recordId).join() === '0000,0001,0002', 'suppliers listed in ascending number order');
+  assert(d.querySelector('table').classList.contains('suppliers-table'), 'suppliers table uses fixed-width layout');
+  click('add'); field('id','0003'); field('supplier_name','Supplier A'); submit();
+  assert(el('editor').open && el('form-error').textContent.includes('重複して登録できません'), 'duplicate supplier name rejected in the editor');
+  click('cancel-edit');
   rowButton('0002','編集'); assert(el('field-id').disabled, 'registered supplier number immutable'); click('cancel-edit');
   tab('parts');
   rowButton('00001', '削除');
@@ -256,8 +263,8 @@ async function save() {
     '無蓋 type is locked to a single disabled option');
   assert(el('field-fit_type').disabled && el('field-length').disabled && el('field-width').disabled && el('field-thickness').disabled,
     '無蓋 fit type and dimensions are locked');
-  assert(!el('field-name').disabled && !el('field-color').disabled && !el('field-description').disabled,
-    '無蓋 name/color/description remain editable');
+  assert(!el('field-color').disabled && !el('field-description').disabled && !el('field-name'),
+    '無蓋 color/description remain editable and name field is gone');
   field('description','蓋を使用しない場合（更新確認）'); submit(); await save();
   assert(row('NO-LID').textContent.includes('蓋を使用しない場合（更新確認）'), '無蓋 description can still be edited');
   assert((await catalog()).lids['NO-LID'].type === 'NONE' && (await catalog()).lids['NO-LID'].length === 0,
@@ -300,21 +307,53 @@ async function save() {
   assert(lidConfirmation.includes('00010') && lidConfirmation.includes('変更後モデル'), 'lid rename impact shows part and model');
   tab('parts'); assert(row('00010').textContent.includes('変更後蓋'), 'lid rename updates part reference');
   tab('models'); assert(row('変更後モデル').textContent.includes('変更後蓋'), 'lid rename updates model compatible_lids');
-  tab('pallets'); assert(!el('add').disabled && el('table-body').textContent.includes('標準'), 'pallet view');
-  click('add'); field('id','PALLET-UI'); field('model','UI pallet');
-  field('length',900); field('width',1100); field('height',125); field('suppliers','Supplier A\nNITTAN');
+  tab('parts');
+  assert([...d.querySelectorAll('thead th')].slice(0, 2).map(th => th.textContent).join(',') === '仕入先,品番', 'part table lists supplier before part number');
+  assert([...d.querySelectorAll('tbody tr')].map(r => r.dataset.recordId).join(',') === '00001,00010,00020', 'part table sorts by supplier number then part number');
+  click('add');
+  assert(el('fields').firstElementChild.querySelector('select[name="supplier_name"]'), 'supplier select is the first part field');
+  assert([...el('field-supplier_name').options].map(option => option.value).join(',') === ',Supplier Z,Supplier A,Supplier B', 'supplier choices come from the supplier table');
+  click('cancel-edit');
+  rowButton('00020', '編集'); field('supplier_name', 'Supplier A');
+  let supplierConfirmation = ''; w.confirm = text => { supplierConfirmation = text; return true; };
+  submit(); assert(supplierConfirmation.includes('Supplier B → Supplier A') && supplierConfirmation.includes('影響するスキッド: なし'), 'supplier change asks for confirmation even without impact');
+  await save();
+  let partConfirmation = '';
+  w.prompt = () => 'ＰＡＲＴ－２０'; w.confirm = text => { partConfirmation = text; return true; };
+  rowButton('00020', '名前変更');
+  await until(() => Boolean(row('PART-20')) && !el('reload').disabled, 'part rename failed');
+  assert(partConfirmation.includes('00020 → PART-20') && !row('00020'), 'part rename confirmation and result');
+  tab('pallets'); assert(!el('add').disabled && el('table-body').firstElementChild.dataset.recordId === 'STANDARD_1200x1000x130', 'pallet view lists the standard pallet first');
+  click('add'); field('model','PALLET-UI'); field('maker','UIメーカー');
+  field('length',900); field('width',1100); field('height',125);
+  assert(el('field-id').readOnly && el('field-id').value === 'PALLET-UI_900x1100x125', 'pallet id is auto-generated from model and size');
   submit(); assert(el('editor').open && el('form-error').textContent.includes('長さL'), 'reversed pallet dimensions rejected');
-  field('length',1100); field('width',900); field('suppliers','Supplier A\nBad\tSupplier');
-  submit(); assert(el('editor').open && el('form-error').textContent.includes('制御文字'), 'supplier control characters rejected per line');
-  field('suppliers',' Supplier A \nＮＩＴＴＡＮ');
-  submit(); await save(); assert(row('PALLET-UI'), 'pallet created');
+  assert(el('editor').querySelector('textarea[name="suppliers"]') === null && d.querySelectorAll('[name="pallet_suppliers"]').length >= 2, 'pallet suppliers are checkboxes from the supplier table');
+  field('length',1100); field('width',900);
+  submit(); assert(el('editor').open && el('form-error').textContent.includes('1件以上選択'), 'pallet without supplier rejected');
+  const supplierFilter = el('editor').querySelector('.pallet-suppliers input[type="search"]'); supplierFilter.value = 'Supplier B'; supplierFilter.dispatchEvent(new Event('input'));
+  const visibleSuppliers = [...d.querySelectorAll('[name="pallet_suppliers"]')].filter(box => !box.parentElement.hidden).map(box => box.value);
+  assert(visibleSuppliers.length === 1 && visibleSuppliers[0] === 'Supplier B', 'supplier filter narrows choices');
+  d.querySelector('[name="pallet_suppliers"][value="Supplier B"]').click();
+  supplierFilter.value = ''; supplierFilter.dispatchEvent(new Event('input'));
+  d.querySelector('[name="pallet_suppliers"][value="Supplier A"]').click();
+  assert(d.querySelectorAll('[name="pallet_suppliers"]:checked').length === 2, 'selection kept while filtering');
+  submit(); await save(); assert(row('PALLET-UI_1100x900x125') && row('PALLET-UI_1100x900x125').textContent.includes('UIメーカー'), 'pallet created with maker');
   click('reload');
   await until(() => !el('reload').disabled && el('feedback').textContent.includes('読み込み'), 'pallet reload failed');
-  rowButton('PALLET-UI','編集');
-  assert(el('field-suppliers').value === 'Supplier A\nニッタン', 'multiline suppliers and server alias persisted');
+  rowButton('PALLET-UI_1100x900x125','編集');
+  assert([...d.querySelectorAll('[name="pallet_suppliers"]:checked')].map(box => box.value).join() === 'Supplier A,Supplier B', 'selected suppliers persisted');
   click('cancel-edit');
-  rowButton('PALLET-UI','編集'); field('height',135); submit(); await save();
-  assert(row('PALLET-UI').textContent.includes('135'), 'pallet edited');
+  rowButton('PALLET-UI_1100x900x125','編集'); field('height',135);
+  assert(el('field-id').disabled && el('field-id').value === 'PALLET-UI_1100x900x125', 'existing pallet id is not recomputed while editing');
+  submit(); await save();
+  assert(row('PALLET-UI_1100x900x125').textContent.includes('135'), 'pallet edited');
+  let palletSuggestion = '', palletConfirmation = '';
+  w.prompt = (message, value) => { palletSuggestion = value; return value; }; w.confirm = text => { palletConfirmation = text; return true; };
+  rowButton('PALLET-UI_1100x900x125', '名前変更');
+  await until(() => Boolean(row('PALLET-UI_1100x900x135')) && !el('reload').disabled, 'pallet rename failed');
+  assert(palletSuggestion === 'PALLET-UI_1100x900x135' && palletConfirmation.includes('PALLET-UI_1100x900x125 → PALLET-UI_1100x900x135')
+    && !row('PALLET-UI_1100x900x125'), 'pallet rename suggests derived id, asks confirmation, and renames');
   tab('skids'); click('add');
   field('supplier_number','9999'); field('work_area','x'); field('course','a');
   submit(); assert(el('editor').open && el('form-error').textContent.includes('先に仕入先対応表'), 'unknown number requires registration');
@@ -323,7 +362,7 @@ async function save() {
   const catalogForSkid = await (await fetch('/api/catalog')).json();
   assert([...d.querySelectorAll('[name="part_numbers"]')].every(input => catalogForSkid.parts[input.value].supplier_name === 'Supplier A'), 'skid candidates restricted to selected supplier');
   assert([...el('field-pallet_id').options].every(option => !option.value || catalogForSkid.pallets[option.value].standard || catalogForSkid.pallets[option.value].suppliers.includes('Supplier A')), 'skid pallets filtered by supplier');
-  const skidPallet = el('field-pallet_id'); skidPallet.value = 'PALLET-UI'; skidPallet.dispatchEvent(new w.Event('change',{bubbles:true}));
+  const skidPallet = el('field-pallet_id'); skidPallet.value = 'PALLET-UI_1100x900x135'; skidPallet.dispatchEvent(new w.Event('change',{bubbles:true}));
   field('max_x_span',1000); field('max_y_span',900); field('max_height',1200);
   const candidate = [...d.querySelectorAll('[name="part_numbers"]')].find(input => input.value === '00010');
   assert(candidate, 'skid candidate limited to supplier parts'); candidate.checked = true;
@@ -376,6 +415,8 @@ async function save() {
   rowButton('case','編集');
   assert(el('field-skid_id').value==='0001AA', 'existing fixture case selects KEY2');
   assert(!el('field-pallet_id') && !el('field-max_x_span') && el('case-skid-info').textContent.includes('1360'), 'case conditions are derived read-only text');
+  assert([...el('fields').querySelectorAll('[name]')].map(input => input.name).join() === 'id,supplier_name,skid_id,description', 'case editor input order is id, supplier, skid, description');
+  assert(el('fields').textContent.includes('登録後は変更できません') && el('fields').textContent.includes('パレットと荷山上限はスキッドDBから表示'), 'case editor shows input rules');
   click('cancel-edit');
   click('add'); field('id','ui_case'); field('description','UI test case');
   const caseSupplier = el('field-supplier_name');
@@ -415,6 +456,9 @@ async function save() {
   assert(el('line-summary').textContent.includes('選択品番数: 1') && el('line-summary').textContent.includes('箱数合計: 3'), 'case quantity summary');
   submit(); await save();
   assert(row('ui_case').textContent.includes('00010'), 'new case saved');
+  assert([...d.querySelectorAll('#table-head th')].map(th => th.textContent).join() === 'ケースID,説明,仕入先,スキッド,品番／箱名称・数量,荷山上限 L × W × H (mm),スキッド更新,採用,操作' && d.querySelector('table').classList.contains('cases-table'), 'case list columns');
+  const caseSkids = [...el('table-body').children].map(tr => tr.children[3].textContent);
+  assert(caseSkids.length > 1 && caseSkids.every((value, index) => index === 0 || caseSkids[index - 1] <= value), 'cases are listed in skid id order');
   const approval = row('ui_case').querySelector('input[type="checkbox"]');
   assert(!approval.checked, 'new case starts unapproved');
   approval.click(); await save();
@@ -493,7 +537,8 @@ async function save() {
   frame.src='/catalog_cases.html';
   await until(()=>frame.contentDocument?.getElementById('section-title')?.textContent.includes('品番方式'),'return to cases');
   await ready();
-  assert(row('ui_case').textContent.includes('計算ブロック') && row('ui_case').textContent.includes(changedSkid.updated_at), 'incomplete existing case visible blocked with update notice');
+  assert(row('ui_case').textContent.includes('計算ブロック') && row('ui_case').textContent.includes(changedSkid.updated_at.slice(0, 10)) && !row('ui_case').textContent.includes(changedSkid.updated_at), 'incomplete existing case visible blocked with update date');
+  assert(row('ui_case').firstElementChild.textContent === 'ui_case ⚠ 計算ブロック（未設定）', 'blocked case shows a warning next to its id');
   rowButton('ui_case','編集');
   assert(!el('case-skid-blocked').hidden, 'incomplete existing case warning visible');
   quantity('00010',5); submit(); await save();
@@ -516,16 +561,15 @@ async function save() {
     && (await catalog()).suppliers['0001'].supplier_name==='Supplier A', 'cancel correction keeps draft and leaves server unchanged');
   requests.length=0; w.confirm=text=>{correctionImpact=text;return true;}; await save();
   assert(correctionImpact.includes('Supplier A → Supplier A corrected')
-    && correctionImpact.includes('0001') && correctionImpact.includes('0003')
+    && correctionImpact.includes('0001')
     && correctionImpact.includes('00001') && correctionImpact.includes('0001DZ1BC')
-    && correctionImpact.includes('case') && correctionImpact.includes('PALLET-UI'), 'mapping correction confirms all affected categories');
+    && correctionImpact.includes('case') && correctionImpact.includes('PALLET-UI_1100x900x135'), 'mapping correction confirms all affected categories');
   const corrected=await catalog();
   assert(corrected.suppliers['0001'].supplier_name==='Supplier A corrected'
-    && corrected.suppliers['0003'].supplier_name==='Supplier A corrected'
     && corrected.parts['00001'].supplier_name==='Supplier A corrected'
     && corrected.skids['0001DZ1BC'].supplier_name==='Supplier A corrected'
     && corrected.cases.test_cases.case.supplier_name==='Supplier A corrected'
-    && corrected.pallets['PALLET-UI'].suppliers.includes('Supplier A corrected'), 'mapping correction cascades and reloads');
+    && corrected.pallets['PALLET-UI_1100x900x135'].suppliers.includes('Supplier A corrected'), 'mapping correction cascades and reloads');
   rowButton('0001','削除'); requests.length=0; click('save');
   await until(()=>!el('reload').disabled && el('feedback').className==='error','used mapping deletion must be refused');
   assert(requests.some(r=>r.url.endsWith('/skid-preview')) && !requests.some(r=>r.url.endsWith('/save'))

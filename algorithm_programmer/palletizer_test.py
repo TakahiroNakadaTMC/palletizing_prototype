@@ -159,11 +159,11 @@ class MixedFittingDepthTests(unittest.TestCase):
         return result
 
     def test_candidate_uses_upper_depth_in_both_orders_and_same_depth(self) -> None:
-        for lower, upper, depth in (("TP331", "SP3315", None),
-                                    ("SP3315", "TP331", None),
-                                    ("TP331", "SP3315", 9),
-                                    ("TP331", "SP3315", 11),
-                                    ("TP331", "SP3315", 10)):
+        for lower, upper, depth in (("TP331", "TP331.5", None),
+                                    ("TP331.5", "TP331", None),
+                                    ("TP331", "TP331.5", 9),
+                                    ("TP331", "TP331.5", 11),
+                                    ("TP331", "TP331.5", 10)):
             with self.subTest(lower=lower, upper=upper, upper_depth=depth):
                 result = self.run_with_first_layer(lower, upper, upper_depth=depth)
                 self.assertEqual(result.unplaced_boxes, [])
@@ -178,9 +178,9 @@ class MixedFittingDepthTests(unittest.TestCase):
                 self.assertTrue(all(len(box.supported_by) == 1 for box in top))
 
     def test_different_depth_height_limit_is_inclusive(self) -> None:
-        for limit, expected in ((274.5, 18), (274.49, 9)):
+        for limit, expected in ((271.25, 18), (271.24, 9)):
             with self.subTest(limit=limit):
-                result = self.run_with_first_layer("TP331", "SP3315", max_height=limit)
+                result = self.run_with_first_layer("TP331", "TP331.5", max_height=limit)
                 self.assertEqual(len(result.boxes), expected)
                 self.assertEqual(sum(row["count"] for row in result.unplaced_boxes), 18 - expected)
                 self.assertLessEqual(max(box.top_z for box in result.boxes), limit)
@@ -188,7 +188,7 @@ class MixedFittingDepthTests(unittest.TestCase):
     def test_public_mixed_run_finds_valid_different_depth_stack(self) -> None:
         rows = [
             {"box_id": model, "count": 9, "lid_id": self.lid_id}
-            for model in ("TP331", "SP3315")
+            for model in ("TP331", "TP331.5")
         ]
         specs, rows = resolve_box_specs(rows, self.models, self.lids)
         result = Palletizer(specs).run("mixed_fitting_depth", rows)
@@ -201,11 +201,11 @@ class MixedFittingDepthTests(unittest.TestCase):
         for shallow_depth, deep_extra_height in ((9, 0), (7, 0), (7, 3)):
             with self.subTest(shallow_depth=shallow_depth, deep_extra_height=deep_extra_height):
                 models = dict(self.models)
-                models["SHALLOW_TEST"] = dict(models["SP3315"], id="SHALLOW_TEST",
+                models["SHALLOW_TEST"] = dict(models["TP331.5"], id="SHALLOW_TEST",
                                                fitting_depth=shallow_depth)
-                models["DEEP_TEST"] = dict(models["SP3315"], id="DEEP_TEST",
+                models["DEEP_TEST"] = dict(models["TP331.5"], id="DEEP_TEST",
                                             fitting_depth=10,
-                                            height=models["SP3315"]["height"] + deep_extra_height)
+                                            height=models["TP331.5"]["height"] + deep_extra_height)
                 rows = [
                     {"box_id": model, "count": count, "lid_id": self.lid_id}
                     for model, count in (("TP331", 9), ("SHALLOW_TEST", 4), ("DEEP_TEST", 5))
@@ -231,8 +231,8 @@ class MixedFittingDepthTests(unittest.TestCase):
 
     def test_next_layer_uses_the_top_of_each_supporting_box(self) -> None:
         models = dict(self.models)
-        models["SHALLOW_TEST"] = dict(models["SP3315"], id="SHALLOW_TEST", fitting_depth=9)
-        models["DEEP_TEST"] = dict(models["SP3315"], id="DEEP_TEST", fitting_depth=10)
+        models["SHALLOW_TEST"] = dict(models["TP331.5"], id="SHALLOW_TEST", fitting_depth=9)
+        models["DEEP_TEST"] = dict(models["TP331.5"], id="DEEP_TEST", fitting_depth=10)
         rows = [
             {"box_id": model, "count": count, "lid_id": self.lid_id}
             for model, count in (("TP331", 18), ("SHALLOW_TEST", 4), ("DEEP_TEST", 5))
@@ -263,10 +263,10 @@ class MixedFittingDepthTests(unittest.TestCase):
 
     def test_multiple_depths_compete_using_existing_balance_score(self) -> None:
         models = dict(self.models)
-        models["SP3315_TEST"] = dict(models["SP3315"], id="SP3315_TEST", fitting_depth=10)
+        models["TP331.5_TEST"] = dict(models["TP331.5"], id="TP331.5_TEST", fitting_depth=10)
         rows = [
             {"box_id": model, "count": count, "lid_id": self.lid_id}
-            for model, count in (("TP331", 9), ("SP3315_TEST", 18), ("SP3315", 9))
+            for model, count in (("TP331", 9), ("TP331.5_TEST", 18), ("TP331.5", 9))
         ]
         specs, rows = resolve_box_specs(rows, models, self.lids)
 
@@ -285,8 +285,8 @@ class MixedFittingDepthTests(unittest.TestCase):
         placed, unplaced = engine._palletize_mixed_layout(pool, envelope, first_layer)
         with patch.object(engine, "palletize_mixed", return_value=(placed, unplaced)):
             result = engine.run("mixed_depth_balance", rows)
-        self.assertEqual([box.box_id for box in result.boxes].count("SP3315"), 3)
-        self.assertEqual([box.box_id for box in result.boxes].count("SP3315_TEST"), 6)
+        self.assertEqual([box.box_id for box in result.boxes].count("TP331.5"), 3)
+        self.assertEqual([box.box_id for box in result.boxes].count("TP331.5_TEST"), 6)
         self.assertEqual(sum(row["count"] for row in result.unplaced_boxes), 18)
         report = PalletizeValidator(models, self.lids).validate_geometry_data(result.to_dict())
         self.assertTrue(report["is_pass"], report["violations"])

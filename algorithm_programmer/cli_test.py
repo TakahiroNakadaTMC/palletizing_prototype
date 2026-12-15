@@ -14,8 +14,8 @@ class ResolvePalletSpecTest(unittest.TestCase):
                     "id": "PALLET_A", "length": 1200, "width": 1000, "height": 130,
                     "suppliers": ["Supplier A"],
                 },
-                "__STANDARD_1200_1000_130__": {
-                    "id": "__STANDARD_1200_1000_130__",
+                "STANDARD_1200x1000x130": {
+                    "id": "STANDARD_1200x1000x130",
                     "length": 1200, "width": 1000, "height": 130, "suppliers": [],
                 },
             }
@@ -44,7 +44,7 @@ class ResolvePalletSpecTest(unittest.TestCase):
 
     def test_standard_pallet_is_available_without_supplier_association(self):
         case = {
-            "pallet_id": "__STANDARD_1200_1000_130__",
+            "pallet_id": "STANDARD_1200x1000x130",
             "pallet": {"max_x_span": 1360, "max_y_span": 1100, "max_height": 1200},
         }
         spec = resolve_pallet_spec(case, self.pallet_database)
@@ -139,7 +139,7 @@ class CliMainRuntimeTest(unittest.TestCase):
             models={},
             lids={},
             skids={"KEY-A": dict(
-                supplier_name="S", pallet_id="__STANDARD_1200_1000_130__",
+                supplier_name="S", pallet_id="STANDARD_1200x1000x130",
                 pallet=dict(max_x_span=1360, max_y_span=1100, max_height=1200),
                 part_numbers=["P-1"])},
             cases=dict(
@@ -150,8 +150,8 @@ class CliMainRuntimeTest(unittest.TestCase):
                 )},
                 approval_state={"c1": True},
             ),
-            pallets={"pallets": {"__STANDARD_1200_1000_130__": {
-                "id": "__STANDARD_1200_1000_130__", "length": 1200, "width": 1000, "height": 130, "suppliers": []
+            pallets={"pallets": {"STANDARD_1200x1000x130": {
+                "id": "STANDARD_1200x1000x130", "length": 1200, "width": 1000, "height": 130, "suppliers": []
             }}},
         )
         result = dict(

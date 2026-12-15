@@ -5,9 +5,15 @@ from pathlib import Path
 from typing import Any
 
 from box_research.catalog_store import (
-    load_catalog, preview_lid_rename, preview_model_rename, preview_skid_changes,
-    rename_lid, rename_model, save_catalog,
+    load_catalog, preview_lid_rename, preview_model_rename, preview_pallet_rename,
+    preview_part_rename, preview_skid_changes, rename_lid, rename_model, rename_pallet,
+    rename_part, save_catalog,
 )
+
+RENAME_PREVIEWS = {"models": preview_model_rename, "lids": preview_lid_rename,
+                   "parts": preview_part_rename, "pallets": preview_pallet_rename}
+RENAMES = {"models": rename_model, "lids": rename_lid, "parts": rename_part,
+           "pallets": rename_pallet}
 
 ASSETS = {
     "/catalog_viewer.html": ("catalog_viewer.html", "text/html"),
@@ -104,17 +110,15 @@ def handle_catalog(handler: Any, root: Path, method: str, path: str) -> bool:
             save_catalog(root, data, revision, payload.get("confirmation"), payload.get("skid_renames"))
         elif path == "/api/catalog/rename-preview":
             collection = payload.get("collection", "models")
-            if collection not in ("models", "lids"):
-                raise ValueError("対象は共通モデルまたは蓋を指定してください")
-            preview = preview_lid_rename if collection == "lids" else preview_model_rename
-            _reply(handler, 200, preview(root, payload["old_name"], payload["new_name"]))
+            if collection not in RENAME_PREVIEWS:
+                raise ValueError("対象は共通モデル・蓋・品番・パレットのいずれかを指定してください")
+            _reply(handler, 200, RENAME_PREVIEWS[collection](root, payload["old_name"], payload["new_name"]))
             return True
         else:
             collection = payload.get("collection", "models")
-            if collection not in ("models", "lids"):
-                raise ValueError("対象は共通モデルまたは蓋を指定してください")
-            rename = rename_lid if collection == "lids" else rename_model
-            rename(root, payload["old_name"], payload["new_name"], payload["confirmation"])
+            if collection not in RENAMES:
+                raise ValueError("対象は共通モデル・蓋・品番・パレットのいずれかを指定してください")
+            RENAMES[collection](root, payload["old_name"], payload["new_name"], payload["confirmation"])
         _reply(handler, 200, {"status": "ok", "message": "保存が完了しました"})
     except (ValueError, KeyError, TypeError, AttributeError) as error:
         handler.log_error("Catalog request rejected: %s", error)

@@ -122,10 +122,10 @@ def validate_part_case_references(case: Dict[str, Any], parts: Dict[str, Any]) -
             raise ValueError(part_id + ": 箱・蓋は品番DBから自動決定します")
 
 
-STANDARD_PALLET_ID = "__STANDARD_1200_1000_130__"
+STANDARD_PALLET_ID = "STANDARD_1200x1000x130"
 STANDARD_PALLET = {
     "id": STANDARD_PALLET_ID,
-    "model": "標準パレット（型番未指定）",
+    "model": "STANDARD",
     "length": 1200,
     "width": 1000,
     "height": 130,
@@ -172,6 +172,8 @@ def validate_pallet_database(data: Dict[str, Any]) -> Dict[str, Any]:
             raise ValueError("Pallet id must match its key")
         if not isinstance(pallet.get("model"), str) or not pallet["model"].strip():
             raise ValueError("Pallet {} requires a model".format(pallet_id))
+        if "maker" in pallet and (not isinstance(pallet["maker"], str) or not pallet["maker"].strip()):
+            raise ValueError("Pallet {} maker must be a non-empty string when present".format(pallet_id))
         suppliers = pallet.get("suppliers")
         is_standard = pallet_id == STANDARD_PALLET_ID
         if (not isinstance(suppliers, list) or (not suppliers and not is_standard)

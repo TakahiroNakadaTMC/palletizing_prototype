@@ -37,6 +37,11 @@ def normalize_suppliers(records: Dict[str, Any]) -> Dict[str, Any]:
         if key in result:
             raise ValueError("正規化後の仕入先が重複しています: " + key)
         result[key] = dict(id=key, supplier_name=supplier_name(record["supplier_name"]))
+    names = {}
+    for key, record in result.items():
+        if record["supplier_name"] and names.setdefault(record["supplier_name"], key) != key:
+            raise ValueError("仕入先名「{}」は仕入先 {} に登録済みです。同じ仕入先名は重複して登録できません".format(
+                record["supplier_name"], names[record["supplier_name"]]))
     return result
 
 
@@ -97,8 +102,10 @@ def validate_skids(records: Dict[str, Any], parts: Dict[str, Any],
                 or any(not isinstance(part, str) or part not in parts for part in candidates)
                 or len(candidates) != len(set(candidates))):
             raise ValueError(key + ": 候補品番が不正・重複、または品番DBにありません")
-        if any(parts[part]["supplier_name"] != supplier for part in candidates):
-            raise ValueError(key + ": 候補品番とスキッドの仕入先が一致しません")
+        mismatched = [part for part in candidates if parts[part]["supplier_name"] != supplier]
+        if mismatched:
+            raise ValueError("{}: 候補品番とスキッドの仕入先が一致しません（{}）。先にスキッドの候補品番とケースを修正してください".format(
+                key, "、".join(mismatched)))
         limits = record["pallet"]
         if not isinstance(limits, dict) or set(limits) != set(LIMIT_FIELDS):
             raise ValueError(key + ": 荷山上限の3項目が必要です")
@@ -244,7 +251,7 @@ def apply_skid_renames(current: Dict[str, Any], draft: Dict[str, Any],
 
 
 def apply_supplier_corrections(current: Dict[str, Any], draft: Dict[str, Any]) -> list:
-    """仕入先名の訂正を関連DBへ揃える。同じ名前への複数数字も一緒に訂正する。"""
+    """仕入先名の訂正を関連DBへ揃える。"""
     changes = {}
     for key, old in current["suppliers"].items():
         if key in draft["suppliers"]:

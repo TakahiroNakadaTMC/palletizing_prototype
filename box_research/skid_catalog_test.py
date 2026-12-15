@@ -6,7 +6,7 @@ from unittest.mock import patch
 from box_research.catalog_store import load_catalog, preview_skid_changes, save_catalog, validate_catalog
 from box_research.catalog_store_test import CatalogFixture
 from box_research.catalog_helpers import supplier_name
-from box_research.skid_catalog import resolve_skid_case, normalize_skid_id, validate_suppliers
+from box_research.skid_catalog import resolve_skid_case, normalize_skid_id, normalize_suppliers, validate_suppliers
 
 
 class SkidCatalogTest(CatalogFixture, unittest.TestCase):
@@ -207,17 +207,30 @@ class SkidCatalogTest(CatalogFixture, unittest.TestCase):
 
     def test_mapping_creation_requires_confirmation_and_preserves_leading_zeros(self):
         draft = copy.deepcopy(self.data)
-        draft["suppliers"]["０００２"] = dict(id="０００２", supplier_name="Supplier A")
+        draft["suppliers"]["０００２"] = dict(id="０００２", supplier_name="Supplier B")
         plan = preview_skid_changes(self.root, None, self.revision,
                                     updates={"suppliers": draft["suppliers"]})
         with self.assertRaisesRegex(ValueError, "確認"):
             save_catalog(self.root, draft, self.revision)
         save_catalog(self.root, draft, self.revision, plan["confirmation"])
         saved, _ = load_catalog(self.root)
-        self.assertEqual(saved["suppliers"]["0002"], dict(id="0002", supplier_name="Supplier A"))
+        self.assertEqual(saved["suppliers"]["0002"], dict(id="0002", supplier_name="Supplier B"))
         for value in ("123", "12345", "ABCD"):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 validate_suppliers({value: dict(id=value, supplier_name="A")})
+
+    def test_duplicate_supplier_names_are_rejected(self):
+        duplicated = {"0001": dict(id="0001", supplier_name="Supplier A"),
+                      "0002": dict(id="0002", supplier_name="Supplier A")}
+        with self.assertRaisesRegex(ValueError, "重複して登録できません"):
+            normalize_suppliers(duplicated)
+        draft = copy.deepcopy(self.data)
+        draft["suppliers"]["0002"] = dict(id="0002", supplier_name="Supplier B")
+        draft["suppliers"]["0002"]["supplier_name"] = "Supplier A"
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "重複して登録できません"):
+            save_catalog(self.root, draft, self.revision)
+        self.assertEqual(self.snapshot(), before)
 
     def test_supplier_name_correction_previews_and_updates_every_reference(self):
         draft = copy.deepcopy(self.data)

@@ -7,12 +7,12 @@
   const state = { data: null, dirty: new Set(), skidRenames: {}, originalSkids: new Set(), tab: caseMode ? 'cases' : 'parts', busy: false, formDirty: false, editing: null };
   const titles = { parts: '品番・箱種DB', models: '箱モデルDB', lids: '蓋DB', pallets: 'パレットDB', skids: 'スキッドDB', suppliers: '仕入先対応表', cases: '品番方式のケース' };
   const hints = {
-    parts: '品番ごとに仕入先・箱名称・共通箱モデル・固定蓋を管理します。品番は文字列です。',
+    parts: '品番ごとに仕入先・箱名称・共通箱モデル・固定蓋を管理します。仕入先名は仕入先対応表から選択します。品番の変更は「名前変更」から、影響確認後に行います。',
     models: '共通モデル名が表示名とIDを兼ねます。別称は1行に1件登録でき、品番のモデル選択肢にも表示されますが計算仕様は変わりません。名前変更は「名前変更」から関連品番・ケースを確認して行います。',
     lids: '蓋の仕様と嵌め方を管理します。使用中の蓋は削除できません。名前変更は「名前変更」から関連品番・モデル・ケースを確認して行います。',
-    pallets: 'パレット型番・本体寸法・利用可能な仕入先を管理します。使用中のパレットは削除できません。標準パレットは固定です。',
-    skids: 'スキッド・仕入先・使用可能なパレット・荷山上限・候補品番を管理します。変更は影響確認後に保存されます。',
-    suppliers: '4桁の仕入先と仕入先名の対応を管理します。番号の変更は削除して新規登録してください。名前の修正は影響を確認して保存します。',
+    pallets: 'パレット型番・本体寸法・メーカー・利用可能な仕入先を管理します。利用可能な仕入先は仕入先対応表に登録済みの仕入先から選択します。型番はモデル名と寸法から自動で決まります。使用中のパレットは削除できません。型番の変更は「名前変更」から、関連スキッドを確認して行います。標準パレットは固定です。',
+    skids: 'スキッド・仕入先・使用可能なパレット・荷山上限・候補品番を管理します。変更は影響確認後に保存されます。スキッドIDは「仕入先4桁数字＋工区1桁英数字＋出荷場3桁英数字または空欄＋コース1桁英字」から自動生成されます。',
+    suppliers: '4桁の仕入先と仕入先名の対応を仕入先の昇順で表示します。仕入先名は重複して登録できません。番号の変更は削除して新規登録してください。名前の修正は影響を確認して保存します。',
     cases: '仕入先→スキッド→候補品番の順で選びます。採用状態はテスト実行対象を示します。'
   };
   function node(tag, text, props = {}) {
@@ -104,29 +104,81 @@
   }
   const sortedModelEntries = models => sortedEntries(models, MODEL_TYPE_ORDER, ['length', 'width', 'height']);
   const sortedLidEntries = lids => sortedEntries(lids, LID_TYPE_ORDER, ['length', 'width']);
+  // モデル名の自然順→L→W→H→型番の順
+  // 標準パレットは常に先頭に表示する。
+  const sortedPalletEntries = pallets => Object.entries(pallets).sort(([leftId, left], [rightId, right]) =>
+    Boolean(right.standard) - Boolean(left.standard)
+      || idOrder(left.model, right.model) || left.length - right.length || left.width - right.width
+      || left.height - right.height || idOrder(leftId, rightId));
+  const palletIdFor = (model, length, width, height) => {
+    const name = normalized(model).replaceAll('・', '-');
+    return name && [length, width, height].every(value => Number.isFinite(Number(value)) && Number(value) > 0)
+      ? `${name}_${Number(length)}x${Number(width)}x${Number(height)}` : '';
+  };
+  // 仕入先4桁・工区1桁・出荷場（空欄または3桁）・コース1桁の順。出荷場の空欄を先にする。
+  function skidKey(id) {
+    const match = /^(.{4})(.)(.*)(.)$/.exec(id);
+    return match ? match.slice(1) : [id, '', '', ''];
+  }
+  function skidIdOrder(left, right) {
+    const a = skidKey(left), b = skidKey(right);
+    for (let index = 0; index < a.length; index++) {
+      if (a[index] !== b[index]) return a[index] < b[index] ? -1 : 1;
+    }
+    return 0;
+  }
+  const sortedSkidEntries = skids => Object.entries(skids).sort(([left], [right]) => skidIdOrder(left, right));
+  // スキッドID順（先頭が仕入先）→ケースID。スキッド未設定は最後。
+  const sortedCaseEntries = cases => Object.entries(cases).sort(([leftId, left], [rightId, right]) =>
+    Boolean(left.skid_id) !== Boolean(right.skid_id) ? (left.skid_id ? -1 : 1)
+      : skidIdOrder(left.skid_id || '', right.skid_id || '') || idOrder(leftId, rightId));
+  // 仕入先対応表の数字（同じ名前が複数あれば最小）。未登録の仕入先名は最後にする。
+  function supplierNumbers() {
+    const numbers = {};
+    for (const number of Object.keys(state.data.suppliers).sort()) {
+      const name = state.data.suppliers[number].supplier_name;
+      if (!(name in numbers)) numbers[name] = number;
+    }
+    return numbers;
+  }
+  const plainOrder = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
+  function sortedPartEntries(parts) {
+    const numbers = supplierNumbers();
+    const key = name => numbers[name] ?? '\uffff';
+    return Object.entries(parts).sort(([leftId, left], [rightId, right]) =>
+      plainOrder(key(left.supplier_name), key(right.supplier_name)) || plainOrder(leftId, rightId));
+  }
+  function supplierOptions(current) {
+    const numbers = supplierNumbers();
+    const names = Object.keys(numbers).sort((left, right) => plainOrder(numbers[left], numbers[right]));
+    const options = [['', '仕入先名を選択してください'], ...names.map(name => [name, name])];
+    if (current && !names.includes(current)) options.push([current, `${current}（仕入先対応表に未登録）`]);
+    return options;
+  }
   function columns(id, record) {
     switch (state.tab) {
-      case 'parts': return [id, record.supplier_name, record.box_name, record.box_model_id, record.lid_id];
-      case 'models': return [id, (record.aliases || []).join('、'), record.type, dimension(record), record.fitting_depth, record.rib_thickness, record.compatible_lids.join('、')];
+      case 'parts': return [record.supplier_name, id, record.box_name, record.box_model_id, record.lid_id];
+      case 'models': return [id, record.type, dimension(record), record.fitting_depth, record.rib_thickness, record.compatible_lids.join('、'), (record.aliases || []).join('、')];
       case 'lids': return [id, record.type, `${record.length} × ${record.width}`, record.thickness, record.fit_type, record.description || ''];
-      case 'pallets': return [id, record.model, dimension(record), record.suppliers.join('、') || '全仕入先共通'];
-      case 'skids': return [id, record.supplier_name, skidPallet(record)?.model || record.pallet_id || '未設定', skidLimits(record), (record.part_numbers || []).join('、'), record.updated_at || '未保存', `${(record.history || []).length}件`];
+      case 'pallets': return [id, record.model, dimension(record), record.maker || '', record.suppliers.join('、') || '全仕入先共通'];
+      case 'skids': return [id, record.supplier_name, skidPallet(record)?.model || record.pallet_id || '未設定', skidLimits(record), (record.part_numbers || []).join('、'), record.updated_at ? record.updated_at.slice(0, 10) : '未保存', `${(record.history || []).length}件`];
       case 'suppliers': return [id, record.supplier_name];
       default: {
         const skid = state.data.skids[record.skid_id];
-        const status = skid ? `${skidLimits(skid)} / スキッド更新: ${skid.updated_at || '未保存'}${skidComplete(skid) ? '' : ' / 計算ブロック（未設定）'}` : 'スキッド情報なし / 計算ブロック';
-        return [id, record.description, record.supplier_name, record.skid_id || '未設定', caseLabel(record), status];
+        const blocked = !skid ? ' ⚠ 計算ブロック（スキッド情報なし）' : skidComplete(skid) ? '' : ' ⚠ 計算ブロック（未設定）';
+        return [`${id}${blocked}`, record.description, record.supplier_name, record.skid_id || '未設定', caseLabel(record),
+          skid ? skidLimits(skid) : '—', skid ? (skid.updated_at ? skid.updated_at.slice(0, 10) : '未保存') : '—'];
       }
     }
   }
   const headers = {
-    parts: ['品番', '仕入先', '箱名称', '共通箱モデル', '固定蓋'],
-    models: ['共通モデル名', '別称', '規格', 'L × W × H (mm)', '嵌合深さ', 'リブ厚', '互換蓋'],
+    parts: ['仕入先', '品番', '箱名称', '共通箱モデル', '固定蓋'],
+    models: ['共通モデル名', '規格', 'L × W × H (mm)', '嵌合深さ', 'リブ厚', '互換蓋', '別称'],
     lids: ['蓋ID', '規格', 'L × W (mm)', '高さ増加 (mm)', '嵌め方', '説明'],
-    pallets: ['パレット型番', 'モデル', '本体 L × W × H (mm)', '利用可能な仕入先'],
+    pallets: ['パレット型番', 'モデル', '本体 L × W × H (mm)', 'メーカー', '利用可能な仕入先'],
     skids: ['スキッドID', '仕入先名', 'パレット', '荷山最大L × W × H (mm)', '候補品番', '更新日時', '履歴'],
     suppliers: ['仕入先', '仕入先名'],
-    cases: ['ケースID', '説明', '仕入先', 'スキッド', '品番／箱名称・数量', '荷山上限・更新通知']
+    cases: ['ケースID', '説明', '仕入先', 'スキッド', '品番／箱名称・数量', '荷山上限 L × W × H (mm)', 'スキッド更新']
   };
   function render() {
     $('db-tabs').hidden = caseMode;
@@ -136,6 +188,13 @@
     document.querySelectorAll('[data-tab]').forEach(button => button.setAttribute('aria-selected', String(button.dataset.tab === state.tab)));
     $('records').setAttribute('aria-label', titles[state.tab]);
     $('table-head').replaceChildren();
+    $('table-head').closest('table').classList.toggle('skids-table', state.tab === 'skids');
+    $('table-head').closest('table').classList.toggle('parts-table', state.tab === 'parts');
+    $('table-head').closest('table').classList.toggle('models-table', state.tab === 'models');
+    $('table-head').closest('table').classList.toggle('lids-table', state.tab === 'lids');
+    $('table-head').closest('table').classList.toggle('pallets-table', state.tab === 'pallets');
+    $('table-head').closest('table').classList.toggle('suppliers-table', state.tab === 'suppliers');
+    $('table-head').closest('table').classList.toggle('cases-table', caseMode);
     const head = node('tr');
     for (const label of [...headers[state.tab], ...(caseMode ? ['採用'] : []), '操作']) head.append(node('th', label));
     $('table-head').append(head);
@@ -144,6 +203,11 @@
     let visible = 0;
     const entries = state.tab === 'models' ? sortedModelEntries(records())
       : state.tab === 'lids' ? sortedLidEntries(records())
+      : state.tab === 'skids' ? sortedSkidEntries(records())
+      : state.tab === 'parts' ? sortedPartEntries(records())
+      : state.tab === 'pallets' ? sortedPalletEntries(records())
+      : state.tab === 'suppliers' ? Object.entries(records()).sort(([left], [right]) => plainOrder(left, right))
+      : caseMode ? sortedCaseEntries(records())
       : Object.entries(records());
     for (const [id, record] of entries) {
       const values = columns(id, record);
@@ -163,7 +227,7 @@
       if (state.tab !== 'pallets' || !record.standard) {
         const edit = node('button', '編集', { type: 'button' });
         edit.addEventListener('click', () => openEditor(id)); td.append(edit);
-        if (state.tab === 'models' || state.tab === 'lids') {
+        if (['models', 'lids', 'parts', 'pallets'].includes(state.tab)) {
           const rename = node('button', '名前変更', { type: 'button' });
           rename.addEventListener('click', () => renameRecord(state.tab, id)); td.append(rename);
         }
@@ -214,16 +278,24 @@
   }
   async function renameRecord(collection, id) {
     if (state.dirty.size) { feedback('名前変更の前に、未保存の編集を保存するか再読み込みしてください。', true); return; }
-    const label = collection === 'lids' ? '蓋' : '共通モデル';
-    const name = prompt(`新しい${label}名を入力してください。関連する参照もまとめて変更します。`, id);
+    const label = { lids: '蓋', parts: '品番', pallets: 'パレット型番' }[collection] || '共通モデル';
+    const noSuffix = collection === 'parts' || collection === 'pallets';
+    const current = state.data.pallets[id];
+    const suggested = collection === 'pallets' ? palletIdFor(current.model, current.length, current.width, current.height) || id : id;
+    const name = prompt(`新しい${label}${noSuffix ? '' : '名'}を入力してください。関連する参照もまとめて変更します。`, suggested);
     if (name === null) return;
     await busy(async () => {
       const plan = await api('/rename-preview', { collection, old_name: id, new_name: name });
       if (plan.revision !== state.data.revision) throw new Error('別の画面で更新されています。再読み込みして再確認してください。');
-      const message = `${plan.old_name} → ${plan.new_name}\n関連品番: ${plan.affected_parts.join('、') || 'なし'}\n${collection === 'lids' ? `関連モデル: ${plan.affected_models.join('、') || 'なし'}` : `互換・使用蓋: ${plan.affected_lids.join('、') || 'なし'}`}\n関連ケース: ${plan.affected_cases.join('、') || 'なし'}\n\n対応付けもまとめて保存します。変更しますか？`;
+      const list = items => items.join('、') || 'なし';
+      const message = collection === 'pallets'
+        ? `${plan.old_name} → ${plan.new_name}\nパレットを使うスキッド: ${list(plan.affected_skids)}\n関連ケース: ${list(plan.affected_cases)}\n\nパレット型番とスキッドのパレット参照を1回の保存でまとめて変更し、スキッドに履歴を残します。過去の計算結果は書き換えないため、変更後に再計算してください。変更しますか？`
+        : collection === 'parts'
+        ? `${plan.old_name} → ${plan.new_name}\nスキッドの候補品番: ${list(plan.affected_skids)}\n関連ケース: ${list(plan.affected_cases)}\n\n品番・スキッドの候補品番・ケースの品番を1回の保存でまとめて変更し、履歴を残します。過去の計算結果は書き換えないため、変更後に再計算してください。変更しますか？`
+        : `${plan.old_name} → ${plan.new_name}\n関連品番: ${list(plan.affected_parts)}\n${collection === 'lids' ? `関連モデル: ${list(plan.affected_models)}` : `互換・使用蓋: ${list(plan.affected_lids)}`}\n関連ケース: ${list(plan.affected_cases)}\n\n対応付けもまとめて保存します。変更しますか？`;
       if (!confirm(message)) return;
       await api('/rename', { ...plan, confirmation: plan.confirmation });
-      await load(); feedback(`${label}名と関連する参照を保存しました。`);
+      await load(); feedback(`${label}${noSuffix ? '' : '名'}と関連する参照を保存しました。`);
     });
   }
   function field(key, label, type, value, options = []) {
@@ -236,6 +308,11 @@
     if (type === 'number') { input.step = 'any'; input.min = '0'; input.required = true; }
     wrapper.append(input); $('fields').append(wrapper);
     return input;
+  }
+  function fieldRow(className, keys) {
+    const container = node('div', null, { className: `field-row ${className}` });
+    for (const key of keys) container.append($(`field-${key}`).parentElement);
+    return container;
   }
   function selectOptions(collection) {
     return Object.keys(collection).map(id => [id, id]);
@@ -251,11 +328,17 @@
     const record = state.editing.record;
     $('fields').replaceChildren(); $('form-error').textContent = '';
     $('editor-title').textContent = `${titles[state.tab]} ${id ? '編集' : '追加'}`;
-    const idInput = field('id', caseMode ? 'ケースID（英数字・下線・ハイフン）' : state.tab === 'models' ? '共通モデル名' : state.tab === 'parts' ? '品番（文字列）' : state.tab === 'pallets' ? 'パレット型番' : state.tab === 'skids' ? 'スキッドID（自動生成）' : state.tab === 'suppliers' ? '仕入先' : '蓋ID', 'text', id);
+    const idInput = field('id', caseMode ? 'ケースID（英数字・下線・ハイフン）' : state.tab === 'models' ? '共通モデル名' : state.tab === 'parts' ? '品番（文字列）' : state.tab === 'pallets' ? 'パレット型番（自動決定）' : state.tab === 'skids' ? 'スキッドID（自動生成）' : state.tab === 'suppliers' ? '仕入先' : '蓋ID', 'text', id);
     idInput.required = state.tab !== 'skids'; idInput.readOnly = state.tab === 'skids';
     idInput.disabled = state.tab !== 'skids' && (Boolean(id) || Boolean(record.standard));
     if (state.tab === 'parts') {
-      field('supplier_name', '仕入先名', 'text', record.supplier_name).required = true;
+      const supplierInput = field('supplier_name', '仕入先名', 'select', record.supplier_name, supplierOptions(record.supplier_name));
+      supplierInput.required = true;
+      supplierInput.parentElement.append(node('small', '仕入先対応表から選択します。未登録の仕入先は、先に「仕入先対応表」で登録してください', { className: 'muted' }));
+      $('fields').prepend(supplierInput.parentElement);
+      supplierInput.parentElement.style.gridColumn = '1 / -1';
+      idInput.parentElement.style.gridColumn = '1 / -1';
+      idInput.parentElement.append(node('small', '全角英数字は半角に統一されます。登録後の品番変更は一覧の「名前変更」から行います', { className: 'muted' }));
       field('box_name', '箱名称（現場での呼び名）', 'text', record.box_name).required = true;
       field('box_model_id', '共通箱モデル', 'select', record.box_model_id, modelOptions(state.data.models))
         .addEventListener('change', updatePartLids);
@@ -263,11 +346,16 @@
       if (!id) $('field-box_model_id').selectedIndex = 0;
       updatePartLids(record.lid_id);
     } else if (state.tab === 'models') {
+      idInput.parentElement.append(node('small', '全角英数字は半角に統一されます。登録後の変更は一覧の「名前変更」から行います', { className: 'muted' }));
       field('type', '規格', 'select', record.type || 'TP', [['TP', 'TP'], ['NON_TP', '非TP']]);
       for (const [key, label] of [['length', '長さ L'], ['width', '幅 W'], ['height', '高さ H'], ['fitting_depth', '嵌合深さ'], ['rib_thickness', 'リブ厚']]) {
         field(key, label + ' (mm)', 'number', record[key]);
       }
-      field('module_ratio', 'モジュール比（未設定なら空白）', 'text', record.module_ratio);
+      $('field-height').parentElement.append(node('small', 'L ≥ W、嵌合深さ < 高さ にしてください', { className: 'muted' }));
+      $('fields').append(
+        fieldRow('model-row-id', ['id', 'type']),
+        fieldRow('model-row-size', ['length', 'width', 'height']),
+        fieldRow('model-row-fit', ['fitting_depth', 'rib_thickness']));
       const compatible = node('fieldset'); compatible.append(node('legend', '互換蓋（装着できる蓋）'));
       const list = node('div', null, { className: 'check-list' });
       for (const [, lid] of sortedLidEntries(state.data.lids).filter(([, lid]) => lid.type !== 'NONE')) {
@@ -276,32 +364,84 @@
         }), document.createTextNode(lid.id)); list.append(label);
       }
       compatible.append(list); $('fields').append(compatible);
-      field('aliases', '別称（1行に1件）', 'textarea', (record.aliases || []).join('\n'));
+      field('aliases', '別称（1行に1件。現場での呼び名）', 'textarea', (record.aliases || []).join('\n'));
       field('description', '説明', 'textarea', record.description);
     } else if (state.tab === 'lids') {
       const isNoneLid = record.type === 'NONE';
       const typeOptions = isNoneLid ? [['NONE', '無蓋']] : [['TP', 'TP'], ['OTHER', '非TP']];
+      idInput.parentElement.append(node('small', '全角英数字は半角に統一されます。登録後の変更は一覧の「名前変更」から行います', { className: 'muted' }));
       field('type', '規格', 'select', record.type || 'TP', typeOptions);
       for (const [key, label] of [['length', '長さ L'], ['width', '幅 W'], ['thickness', '装着時の高さ増加']]) {
         field(key, label + ' (mm)', 'number', record[key]);
       }
+      $('field-width').parentElement.append(node('small', 'L ≥ W にしてください', { className: 'muted' }));
       field('fit_type', '嵌め方', 'select', record.fit_type || '内嵌め', ['内嵌め', '外嵌め', 'なし'].map(text => [text, text]));
-      if (isNoneLid) {
-        $('fields').append(node('p', '無蓋（蓋を使用しない扱い）は規格・嵌め方・寸法を変更できません。名称・色・説明のみ編集できます。', { className: 'muted' }));
-      }
-      field('name', '名称・用途', 'text', record.name);
       field('color', '色', 'text', record.color);
-      field('description', '説明', 'textarea', record.description);
+      const descriptionInput = field('description', '説明（対応する系統・用途・型番、特徴などの補足）', 'textarea', record.description);
+      descriptionInput.parentElement.style.gridColumn = '1 / -1';
+      $('fields').append(
+        fieldRow('lid-row-id', ['id', 'type']),
+        fieldRow('lid-row-size', ['length', 'width', 'thickness']),
+        fieldRow('lid-row-fit', ['fit_type', 'color']));
+      if (isNoneLid) {
+        $('fields').append(node('p', '無蓋（蓋を使用しない扱い）は規格・嵌め方・寸法を変更できません。色・説明のみ編集できます。', { className: 'muted' }));
+      }
+      $('fields').append(descriptionInput.parentElement);
     } else if (state.tab === 'pallets') {
+      idInput.readOnly = true; idInput.required = false;
+      idInput.parentElement.append(node('small', 'モデル名と寸法から自動で決まります。登録後の変更は一覧の「名前変更」から行います', { className: 'muted' }));
       field('model', 'モデル名', 'text', record.model).required = true;
+      const makerInput = field('maker', 'メーカー（任意）', 'text', record.maker);
+      makerInput.parentElement.append(node('small', '任意です。空欄でも登録できます', { className: 'muted' }));
       for (const [key, label] of [['length', '長さ L'], ['width', '幅 W'], ['height', '高さ H']]) {
         field(key, label + ' (mm)', 'number', record[key]);
       }
-      field('suppliers', '利用可能な仕入先（1行に1件）', 'textarea', (record.suppliers || []).join('\n')).required = true;
+      $('field-height').parentElement.append(node('small', 'L ≥ W にしてください', { className: 'muted' }));
+      const supplierBox = node('fieldset', null, { className: 'pallet-suppliers' });
+      supplierBox.append(node('legend', '利用可能な仕入先'));
+      const supplierFilter = node('input', null, { type: 'search', placeholder: '仕入先名で絞り込み', ariaLabel: '利用可能な仕入先の絞り込み' });
+      const supplierCount = node('small', '', { className: 'muted' });
+      const supplierList = node('div', null, { className: 'check-list' });
+      const selectedNames = new Set(record.suppliers || []);
+      const numbers = supplierNumbers();
+      const registered = Object.keys(numbers).sort((left, right) => plainOrder(numbers[left], numbers[right]));
+      const unregistered = [...selectedNames].filter(name => !(name in numbers));
+      for (const name of [...registered, ...unregistered]) {
+        const label = node('label'); label.append(node('input', null, {
+          type: 'checkbox', name: 'pallet_suppliers', value: name, checked: selectedNames.has(name)
+        }), document.createTextNode(name in numbers ? name : `${name}（仕入先対応表に未登録）`));
+        supplierList.append(label);
+      }
+      const updateSupplierList = () => {
+        const query = supplierFilter.value.trim().toLowerCase();
+        for (const label of supplierList.children) {
+          label.hidden = Boolean(query) && !label.textContent.toLowerCase().includes(query);
+        }
+        supplierCount.textContent = `${supplierList.querySelectorAll('input:checked').length}件選択中。仕入先対応表に登録済みの仕入先から選びます`;
+      };
+      supplierFilter.addEventListener('input', updateSupplierList);
+      supplierList.addEventListener('change', updateSupplierList);
+      updateSupplierList();
+      supplierBox.append(supplierFilter, supplierCount, supplierList);
+      supplierBox.style.gridColumn = '1 / -1';
+      $('fields').append(supplierBox);
+      $('fields').prepend(
+        fieldRow('pallet-row-model', ['model', 'maker']),
+        fieldRow('pallet-row-size', ['length', 'width', 'height']),
+        fieldRow('pallet-row-id', ['id']));
+      if (!id) {
+        const updatePalletId = () => {
+          idInput.value = palletIdFor($('field-model').value, $('field-length').value, $('field-width').value, $('field-height').value);
+        };
+        for (const key of ['model', 'length', 'width', 'height']) $(`field-${key}`).addEventListener('input', updatePalletId);
+      }
     } else if (state.tab === 'skids') {
       setupSkid(record);
     } else if (state.tab === 'suppliers') {
-      field('supplier_name', '仕入先名', 'text', record.supplier_name).required = true;
+      idInput.parentElement.append(node('small', '半角数字4桁（例 0001）。登録後は変更できません', { className: 'muted' }));
+      const nameInput = field('supplier_name', '仕入先名', 'text', record.supplier_name);
+      nameInput.required = true;
+      nameInput.parentElement.append(node('small', '会社名を入力します。英数字は半角、カナは全角に自動で統一されます。同じ仕入先名は重複して登録できません', { className: 'muted' }));
     } else {
       setupCase(record);
     }
@@ -329,21 +469,39 @@
   function setupSkid(record) {
     const id = record.id || '';
     const components = [
-      ['supplier_number', '仕入先', id.slice(0, 4)],
-      ['work_area', '工区', id.slice(4, 5)],
-      ['shipping_area', '出荷場（任意）', id.length === 9 ? id.slice(5, 8) : ''],
-      ['course', 'コース', id.length === 9 ? id.slice(8, 9) : id.slice(5, 6)]
+      ['supplier_number', '仕入先', id.slice(0, 4), '例: 1234', '半角数字4桁'],
+      ['work_area', '工区', id.slice(4, 5), '例: A', '英数字1文字'],
+      ['shipping_area', '出荷場', id.length === 9 ? id.slice(5, 8) : '', '例: A12', '英数字3文字（なければ空欄）'],
+      ['course', 'コース', id.length === 9 ? id.slice(8, 9) : id.slice(5, 6), '例: B', '英字1文字']
     ];
-    for (const [key, label, value] of components) field(key, label, 'text', value);
-    field('supplier_name', '仕入先名', 'text', record.supplier_name).readOnly = true;
-    field('pallet_id', 'パレット（任意）', 'select', record.pallet_id, []);
+    for (const [key, label, value, placeholder, rule] of components) {
+      const input = field(key, label, 'text', value);
+      input.placeholder = placeholder;
+      input.parentElement.append(node('small', rule, { className: 'muted' }));
+    }
+    field('supplier_name', '仕入先名（自動表示）', 'text', record.supplier_name).readOnly = true;
+    const supplierWarning = node('p', null, { className: 'error' });
+    supplierWarning.hidden = true;
+    const palletInput = field('pallet_id', 'パレット', 'select', record.pallet_id, []);
+    palletInput.parentElement.append(node('small', '未設定のままだと新規ケース作成・計算はできません（荷山最大L・W・Hも同様）', { className: 'muted' }));
     for (const [key, label] of [['max_x_span', '荷山最大L'], ['max_y_span', '荷山最大W'], ['max_height', '荷山最大H']]) {
-      const input = field(key, `${label} (mm)（未設定可）`, 'number', record.pallet?.[key]);
+      const input = field(key, `${label} (mm)`, 'number', record.pallet?.[key]);
       input.required = false; input.min = '0';
     }
     const candidates = node('fieldset'); candidates.append(node('legend', '候補品番（仕入先内）'));
     candidates.append(node('div', null, { id: 'skid-parts', className: 'check-list' }));
-    $('fields').append(candidates);
+    const makeRow = (className, keys) => {
+      const container = node('div', null, { className: `field-row ${className}` });
+      for (const key of keys) container.append($(`field-${key}`).parentElement);
+      return container;
+    };
+    $('fields').append(
+      makeRow('skid-row-id', ['id', 'supplier_name']),
+      makeRow('skid-row-parts', components.map(([key]) => key)),
+      supplierWarning,
+      makeRow('skid-row-limits', ['max_x_span', 'max_y_span', 'max_height']),
+      makeRow('skid-row-pallet', ['pallet_id']),
+      candidates);
     const updateId = () => {
       const oldSupplier = $('field-supplier_name').value;
       try {
@@ -354,6 +512,10 @@
         $('field-id').value = '';
         $('field-supplier_name').value = '';
       }
+      const typed = $('field-supplier_number').value.trim();
+      supplierWarning.hidden = !typed || Boolean($('field-supplier_name').value);
+      supplierWarning.textContent = supplierWarning.hidden ? ''
+        : '入力した仕入先は仕入先対応表に未登録（または4桁数字ではありません）。先に「仕入先対応表」へ登録してください。';
       if (oldSupplier !== $('field-supplier_name').value) {
         updatePallets('');
         renderSkidParts([]);
@@ -387,10 +549,15 @@
     }
   }
   function setupCase(record) {
-    field('description', '説明・検証目的', 'textarea', record.description).required = true;
+    $('field-id').parentElement.append(node('small', '英数字・下線・ハイフンで入力します。登録後は変更できません', { className: 'muted' }));
     const supplierList = suppliers();
     const supplier = field('supplier_name', '仕入先（先に選択）', 'select', record.supplier_name || supplierList[0], supplierList.map(name => [name, name]));
-    field('skid_id', 'スキッド', 'select', record.skid_id, []);
+    supplier.parentElement.append(node('small', '先に仕入先を選びます。変更すると入力中の数量はクリアされます', { className: 'muted' }));
+    const skidInput = field('skid_id', 'スキッド', 'select', record.skid_id, []);
+    skidInput.parentElement.append(node('small', '選んだ仕入先のスキッドだけ表示します。パレットと荷山上限はスキッドDBから表示し、ここでは編集できません。変更すると数量はクリアされます', { className: 'muted' }));
+    const description = field('description', '説明・検証目的', 'textarea', record.description);
+    description.required = true;
+    description.parentElement.append(node('small', '必須。検証の目的や実荷姿の内容を入力します', { className: 'muted' }));
     state.editing.lines = clone(record.box_list || []);
     state.editing.supplier = supplier.value;
     state.editing.skid = record.skid_id || '';
@@ -422,7 +589,7 @@
   }
   function updateSkidOptions(preferred) {
     const input = $('field-skid_id'); input.replaceChildren(node('option', 'スキッドを選択してください', { value: '' }));
-    for (const [id, skid] of Object.entries(state.data.skids)) {
+    for (const [id, skid]     of sortedSkidEntries(state.data.skids)) {
       if (skid.supplier_name === $('field-supplier_name').value) input.append(node('option', id, { value: id }));
     }
     if ([...input.options].some(option => option.value === preferred)) input.value = preferred;
@@ -486,7 +653,7 @@
         if (!state.data.suppliers[parts[0]]) throw new Error('未登録の仕入先です。先に仕入先対応表へ登録してください。');
         id = parts.join('');
       }
-      if (!id) throw new Error('IDを入力してください');
+      if (!id) throw new Error(state.tab === 'pallets' ? 'モデル名と寸法を入力してください（パレット型番は自動で決まります）' : 'IDを入力してください');
       if (id !== state.editing.id && (Object.hasOwn(records(), id)
           || (state.tab === 'skids' && state.originalSkids.has(id)
             && !Object.entries(state.skidRenames).some(([old, current]) => old === id && current === state.editing.id)))) {
@@ -494,17 +661,19 @@
       }
       const record = clone(state.editing.record);
       for (const input of $('fields').querySelectorAll('input[name], select[name], textarea[name]')) {
-        if (['aliases', 'compatible_lids', 'part_numbers', 'supplier_number', 'work_area', 'shipping_area', 'course'].includes(input.name)) continue;
+        if (['aliases', 'compatible_lids', 'part_numbers', 'pallet_suppliers', 'supplier_number', 'work_area', 'shipping_area', 'course'].includes(input.name)) continue;
         if (input.type === 'number') {
           if (input.value.trim() === '' && state.tab === 'skids') { record[input.name] = null; continue; }
           if (input.value.trim() === '' || !Number.isFinite(Number(input.value))) throw new Error('数値を入力してください');
           record[input.name] = Number(input.value);
-        } else if (input.name === 'suppliers' && state.tab === 'pallets') {
-          record.suppliers = input.value.split(/\r?\n/).map(value => normalized(value)).filter(Boolean);
-        } else record[input.name] = ['description', 'name', 'color'].includes(input.name) ? input.value.trim() : normalized(input.value);
+        } else record[input.name] = ['description', 'color'].includes(input.name) ? input.value.trim() : normalized(input.value);
       }
       record.id = id;
       if (state.tab === 'suppliers' && !/^[0-9]{4}$/.test(id)) throw new Error('仕入先は半角数字4桁で入力してください。');
+      if (state.tab === 'suppliers') {
+        const duplicate = Object.entries(state.data.suppliers).find(([number, item]) => number !== id && item.supplier_name === record.supplier_name);
+        if (duplicate) throw new Error(`仕入先名「${record.supplier_name}」は仕入先 ${duplicate[0]} に登録済みです。同じ仕入先名は重複して登録できません。`);
+      }
       if (state.tab === 'models') {
         record.aliases = $('field-aliases').value.split(/\r?\n/).map(value => normalized(value)).filter(Boolean);
         record.compatible_lids = [...$('fields').querySelectorAll('[name="compatible_lids"]:checked')].map(input => input.value);
@@ -516,8 +685,10 @@
         if (record.length < record.width) throw new Error('蓋の長さLは幅W以上にしてください');
       }
       if (state.tab === 'pallets') {
-        if (!record.suppliers.length) throw new Error('利用可能な仕入先を1件以上入力してください');
+        if (!record.maker) delete record.maker;
         if (record.length < record.width) throw new Error('パレットの長さLは幅W以上にしてください');
+        record.suppliers = [...$('fields').querySelectorAll('[name="pallet_suppliers"]:checked')].map(input => input.value);
+        if (!record.suppliers.length) throw new Error('利用可能な仕入先を1件以上選択してください');
       }
       if (state.tab === 'skids') {
         record.supplier_name = state.data.suppliers[id.slice(0, 4)].supplier_name;
@@ -538,6 +709,15 @@
         record.part_numbers.push(...selectedParts.filter(partId => !record.part_numbers.includes(partId)));
         record.id = id;
         if (!state.editing.id) { record.updated_at = ''; record.history = []; }
+      }
+      if (state.tab === 'parts' && state.editing.id && record.supplier_name !== state.editing.record.supplier_name) {
+        const skids = Object.entries(state.data.skids).filter(([, skid]) => (skid.part_numbers || []).includes(state.editing.id)).map(([skidId]) => skidId);
+        const cases = Object.entries(state.data.cases.test_cases)
+          .filter(([, item]) => item.box_list.some(row => row.part_number === state.editing.id)).map(([name]) => name);
+        if (skids.length) {
+          throw new Error(`仕入先名を変更できません。この品番はスキッドの候補品番に使われています。先にスキッドの候補品番とケースを修正してください。\nスキッド: ${skids.join('、')}\nケース: ${cases.join('、') || 'なし'}`);
+        }
+        if (!confirm(`品番 ${state.editing.id} の仕入先名を変更します。\n${state.editing.record.supplier_name} → ${record.supplier_name}\n影響するスキッド: なし\n影響するケース: ${cases.join('、') || 'なし'}\n\nこの内容で確定しますか？`)) return;
       }
       if (caseMode) {
         if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/.test(id)) throw new Error('ケースIDの形式が不正です');

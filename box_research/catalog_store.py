@@ -16,8 +16,8 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(ROOT))
 
 from box_research.database_validation import (
-    normalize_id, validate_catalog_databases, validate_part_case_references,
-    validate_pallet_database,
+    STANDARD_PALLET_ID, normalize_id, validate_catalog_databases,
+    validate_part_case_references, validate_pallet_database,
 )
 from box_research.catalog_helpers import file_sha256, read_json as _read_json, supplier_name
 from box_research.skid_catalog import (
@@ -135,12 +135,42 @@ def validate_catalog(data: Dict[str, Any]) -> None:
         if (not isinstance(old, str) or not old or old in data["lids"]
                 or not isinstance(current, str) or current not in data["lids"]):
             raise ValueError("蓋名変更履歴の参照先が不正です")
+    part_history = migration.get("part_number_history", {})
+    if not isinstance(part_history, dict):
+        raise ValueError("品番名変更履歴の形式が不正です")
+    for old, current in part_history.items():
+        if (not isinstance(old, str) or not old or old in data["parts"]
+                or not isinstance(current, str) or current not in data["parts"]):
+            raise ValueError("品番名変更履歴の参照先が不正です")
+    pallet_history = migration.get("pallet_id_history", {})
+    if not isinstance(pallet_history, dict):
+        raise ValueError("パレット型番変更履歴の形式が不正です")
+    validate_pallet_database(data["pallets"])
+    for old, current in pallet_history.items():
+        if (not isinstance(old, str) or not old or old in data["pallets"]["pallets"]
+                or not isinstance(current, str) or current not in data["pallets"]["pallets"]):
+            raise ValueError("パレット型番変更履歴の参照先が不正です")
+    removal = migration.get("lid_name_field_removal", {})
+    if not isinstance(removal, dict) or any(
+            not isinstance(item, dict) or set(item) != {"name", "description"}
+            for item in removal.values()):
+        raise ValueError("蓋の名称・用途削除履歴の形式が不正です")
     validate_pallet_database(data["pallets"])
     pallets = copy.deepcopy(data["pallets"])
     for pallet in pallets["pallets"].values():
         pallet["suppliers"] = list(dict.fromkeys(
             supplier_name(name) for name in pallet["suppliers"]))
     validate_suppliers(data["suppliers"])
+    registered_suppliers = {record["supplier_name"] for record in data["suppliers"].values()}
+    for part_id, part in data["parts"].items():
+        if part["supplier_name"] not in registered_suppliers:
+            raise ValueError("{}: 仕入先名「{}」が仕入先対応表にありません。先に仕入先対応表へ登録してください".format(
+                part_id, part["supplier_name"]))
+    for pallet_id, pallet in pallets["pallets"].items():
+        for name in pallet["suppliers"]:
+            if name not in registered_suppliers:
+                raise ValueError("パレット {}: 利用可能な仕入先「{}」が仕入先対応表にありません。"
+                                 "先に仕入先対応表へ登録するか、パレットから外してください".format(pallet_id, name))
     validate_skids(data["skids"], data["parts"], pallets, data["suppliers"])
     if "cases" in data:
         validate_staged_cases(data["cases"], data["parts"], data["skids"])
@@ -240,7 +270,9 @@ def preview_skid_changes(root: Path, skids: Optional[Dict[str, Any]],
 def _save_catalog(root: Path, data: Dict[str, Any], expected_revision: Optional[str],
                   rename: Optional[Tuple[str, str, str]] = None,
                   confirmation: Optional[str] = None,
-                  skid_renames: Optional[Dict[str, str]] = None) -> str:
+                  skid_renames: Optional[Dict[str, str]] = None,
+                  approved_catalog: Optional[Dict[str, Any]] = None) -> str:
+    normalized = normalize_catalog(data)
     normalized = normalize_catalog(data)
     paths = {key: path for key, path in _paths(root).items() if key in normalized}
     directory = paths["parts"].parent
@@ -270,11 +302,19 @@ def _save_catalog(root: Path, data: Dict[str, Any], expected_revision: Optional[
                 current, normalized, {} if skid_renames is None else skid_renames)
             supplier_changes = apply_supplier_corrections(current, normalized)
             changes = skid_changes(current, normalized, renames)
-            if (changes or supplier_changes) and confirmation != skid_confirmation(
+            exact = None
+            if rename is not None:
+                exact = _renamed_collection_catalog(current, *rename)
+            elif approved_catalog is not None:
+                exact = approved_catalog
+            if exact is not None:
+                if normalized != normalize_catalog(exact):
+                    raise ValueError("確認した名前変更以外の変更は保存できません")
+            elif (changes or supplier_changes) and confirmation != skid_confirmation(
                     expected_revision, changes, supplier_changes):
                 raise ValueError("スキッド変更の影響を確認してから保存してください")
             record_skid_changes(current, normalized, renames)
-            if rename is None:
+            if exact is None:
                 if normalized["migration"] != current["migration"]:
                     raise ValueError("移行情報・名前変更履歴は通常保存で変更できません")
                 removed_models = set(current["models"]) - set(normalized["models"])
@@ -285,8 +325,6 @@ def _save_catalog(root: Path, data: Dict[str, Any], expected_revision: Optional[
                         or any(lid in removed_lids for model in current["models"].values()
                               for lid in model["compatible_lids"])):
                     raise ValueError("使用中の蓋は通常保存で削除・名前変更できません。名前変更は確認画面から行ってください")
-            elif normalized != normalize_catalog(_renamed_collection_catalog(current, *rename)):
-                raise ValueError("確認した名前変更以外の変更は保存できません")
             validate_catalog(normalized)
             _check_new_cases(current, normalized, renames)
         for key, path in paths.items():
@@ -335,8 +373,53 @@ def _save_catalog(root: Path, data: Dict[str, Any], expected_revision: Optional[
         lock.unlink()
 
 
+def _preview_part_rename(root: Path, old_name: str, new_name: str) -> Dict[str, Any]:
+    """関連スキッド候補・ケースを表示し、確認後の保存に必要な照合番号を発行する。"""
+    data, revision = load_catalog(root)
+    old, new = normalize_id(old_name), normalize_id(new_name)
+    if old not in data["parts"]:
+        raise ValueError("変更元の品番がありません: " + old)
+    if not new or old == new:
+        raise ValueError("変更後は異なる空でない品番を指定してください")
+    if new in data["parts"] or new in data["migration"].get("part_number_history", {}):
+        raise ValueError("変更後の品番は既存品番または旧品番と重複しています: " + new)
+    skids = sorted(skid_id for skid_id, skid in data["skids"].items() if old in skid["part_numbers"])
+    cases = sorted(case_id for case_id, case in data.get("cases", {}).get("test_cases", {}).items()
+                   if any(row["part_number"] == old for row in case["box_list"]))
+    plan = dict(collection="parts", old_name=old, new_name=new, revision=revision,
+                affected_skids=skids, affected_cases=cases)
+    plan["confirmation"] = hashlib.sha256(_encoded(plan)).hexdigest()
+    return plan
+
+
+def _preview_pallet_rename(root: Path, old_name: str, new_name: str) -> Dict[str, Any]:
+    """関連スキッド・ケースを表示し、確認後の保存に必要な照合番号を発行する。"""
+    data, revision = load_catalog(root)
+    old, new = normalize_id(old_name), normalize_id(new_name)
+    pallets = data["pallets"]["pallets"]
+    if old not in pallets:
+        raise ValueError("変更元のパレット型番がありません: " + old)
+    if old == STANDARD_PALLET_ID:
+        raise ValueError("標準パレットの型番は変更できません")
+    if not new or old == new:
+        raise ValueError("変更後は異なる空でないパレット型番を指定してください")
+    if new in pallets or new in data["migration"].get("pallet_id_history", {}):
+        raise ValueError("変更後のパレット型番は既存型番または旧型番と重複しています: " + new)
+    skids = sorted(skid_id for skid_id, skid in data["skids"].items() if skid["pallet_id"] == old)
+    cases = sorted(case_id for case_id, case in data.get("cases", {}).get("test_cases", {}).items()
+                   if case["skid_id"] in skids)
+    plan = dict(collection="pallets", old_name=old, new_name=new, revision=revision,
+                affected_skids=skids, affected_cases=cases)
+    plan["confirmation"] = hashlib.sha256(_encoded(plan)).hexdigest()
+    return plan
+
+
 def _preview_rename(root: Path, collection: str, old_name: str, new_name: str) -> Dict[str, Any]:
     """関連品番・（蓋ならモデルも）・ケースを表示し、確認後の保存に必要な照合番号を発行する。"""
+    if collection == "parts":
+        return _preview_part_rename(root, old_name, new_name)
+    if collection == "pallets":
+        return _preview_pallet_rename(root, old_name, new_name)
     data, revision = load_catalog(root)
     old, new = normalize_id(old_name), normalize_id(new_name)
     history_key = "model_name_history" if collection == "models" else "lid_name_history"
@@ -378,8 +461,49 @@ def preview_lid_rename(root: Path, old_name: str, new_name: str) -> Dict[str, An
     return _preview_rename(root, "lids", old_name, new_name)
 
 
+def preview_part_rename(root: Path, old_name: str, new_name: str) -> Dict[str, Any]:
+    """関連スキッド候補・ケースを表示し、確認後の保存に必要な照合番号を発行する。"""
+    return _preview_rename(root, "parts", old_name, new_name)
+
+
+def preview_pallet_rename(root: Path, old_name: str, new_name: str) -> Dict[str, Any]:
+    """関連スキッド・ケースを表示し、確認後の保存に必要な照合番号を発行する。"""
+    return _preview_rename(root, "pallets", old_name, new_name)
+
+
 def _renamed_collection_catalog(data: Dict[str, Any], collection: str, old: str, new: str) -> Dict[str, Any]:
     data = copy.deepcopy(data)
+    if collection == "pallets":
+        # 一覧の保存順を保つため、キーの位置を変えずに差し替える
+        pallets = data["pallets"]["pallets"]
+        data["pallets"]["pallets"] = {
+            (new if key == old else key): dict(record, id=new) if key == old else record
+            for key, record in pallets.items()}
+        for skid in data["skids"].values():
+            if skid["pallet_id"] == old:
+                skid["pallet_id"] = new
+        history = data["migration"].setdefault("pallet_id_history", {})
+        for previous, current in list(history.items()):
+            if current == old:
+                history[previous] = new
+        history[old] = new
+        return data
+    if collection == "parts":
+        # 一覧の保存順を保つため、キーの位置を変えずに差し替える
+        data["parts"] = {(new if key == old else key): dict(record, id=new) if key == old else record
+                         for key, record in data["parts"].items()}
+        for skid in data["skids"].values():
+            skid["part_numbers"] = [new if part == old else part for part in skid["part_numbers"]]
+        for case in data["cases"]["test_cases"].values():
+            for row in case["box_list"]:
+                if row["part_number"] == old:
+                    row["part_number"] = new
+        history = data["migration"].setdefault("part_number_history", {})
+        for previous, current in list(history.items()):
+            if current == old:
+                history[previous] = new
+        history[old] = new
+        return data
     record = data[collection].pop(old)
     record["id"] = new
     data[collection][new] = record
@@ -429,6 +553,16 @@ def rename_lid(root: Path, old_name: str, new_name: str, confirmation: str) -> D
     return _rename_collection(root, "lids", old_name, new_name, confirmation)
 
 
+def rename_part(root: Path, old_name: str, new_name: str, confirmation: str) -> Dict[str, Any]:
+    """確認した案と同じDBに対してのみ、品番とスキッド候補・ケースの参照を一括変更する。"""
+    return _rename_collection(root, "parts", old_name, new_name, confirmation)
+
+
+def rename_pallet(root: Path, old_name: str, new_name: str, confirmation: str) -> Dict[str, Any]:
+    """確認した案と同じDBに対してのみ、パレット型番とスキッドの参照を一括変更する。"""
+    return _rename_collection(root, "pallets", old_name, new_name, confirmation)
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
@@ -439,7 +573,7 @@ def main() -> int:
         command = commands.add_parser(name)
         command.add_argument("old_name")
         command.add_argument("new_name")
-        command.add_argument("--collection", choices=("models", "lids"), default="models")
+        command.add_argument("--collection", choices=("models", "lids", "parts", "pallets"), default="models")
         if name == "rename":
             command.add_argument("--confirm", required=True)
     args = parser.parse_args()

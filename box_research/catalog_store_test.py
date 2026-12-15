@@ -7,11 +7,13 @@ import unittest
 from unittest.mock import patch
 
 from box_research.catalog_store import (
-    FILES, load_catalog, preview_lid_rename, preview_model_rename, rename_lid, rename_model,
+    FILES, load_catalog, normalize_catalog, preview_lid_rename, preview_model_rename,
+    preview_pallet_rename,
+    preview_part_rename, rename_lid, rename_model, rename_pallet, rename_part,
     save_catalog, validate_catalog,
 )
 from box_research.database_validation import STANDARD_PALLET, STANDARD_PALLET_ID
-from box_research.skid_catalog import skid_snapshot
+from box_research.skid_catalog import skid_changes, skid_confirmation, skid_snapshot
 
 
 class CatalogFixture:
@@ -295,6 +297,125 @@ class CatalogStoreTest(CatalogFixture, unittest.TestCase):
         saved, _ = load_catalog(self.root)
         self.assertEqual(saved["migration"]["lid_name_history"],
                          {self.lid_id: "LID-C", "LID-B": "LID-C"})
+
+    def test_confirmed_part_rename_updates_references_and_records_history(self):
+        before = self.snapshot()
+        plan = preview_part_rename(self.root, self.part_id, "ＰＡＲＴ－Ｂ")
+        self.assertEqual((plan["new_name"], plan["affected_skids"], plan["affected_cases"]),
+                         ("PART-B", ["0001AA"], ["case"]))
+        self.assertEqual(self.snapshot(), before)
+        with self.assertRaisesRegex(ValueError, "確認番号"):
+            rename_part(self.root, self.part_id, "PART-B", "invalid")
+        rename_part(self.root, self.part_id, "PART-B", plan["confirmation"])
+        saved, _ = load_catalog(self.root)
+        self.assertEqual(list(saved["parts"]), ["PART-B"])
+        self.assertEqual(saved["parts"]["PART-B"]["id"], "PART-B")
+        self.assertEqual(saved["skids"]["0001AA"]["part_numbers"], ["PART-B"])
+        self.assertEqual(len(saved["skids"]["0001AA"]["history"]), 2)
+        self.assertEqual(saved["cases"]["test_cases"]["case"]["box_list"],
+                         [{"part_number": "PART-B", "count": 10}])
+        self.assertEqual(saved["migration"]["part_number_history"], {self.part_id: "PART-B"})
+        with self.assertRaisesRegex(ValueError, "旧品番"):
+            preview_part_rename(self.root, "PART-B", self.part_id)
+        next_plan = preview_part_rename(self.root, "PART-B", "PART-C")
+        rename_part(self.root, "PART-B", "PART-C", next_plan["confirmation"])
+        saved, _ = load_catalog(self.root)
+        self.assertEqual(saved["migration"]["part_number_history"],
+                         {self.part_id: "PART-C", "PART-B": "PART-C"})
+
+    def test_part_rename_rejects_unknown_duplicate_and_blank(self):
+        other = copy.deepcopy(self.data)
+        other["parts"]["00002"] = dict(other["parts"][self.part_id], id="00002")
+        save_catalog(self.root, other, self.revision)
+        for old, new in (("NONE", "X"), (self.part_id, "00002"), (self.part_id, " "),
+                         (self.part_id, self.part_id)):
+            with self.subTest(old=old, new=new), self.assertRaises(ValueError):
+                preview_part_rename(self.root, old, new)
+
+    def use_pallet_a_in_skid(self):
+        draft = copy.deepcopy(self.data)
+        draft["skids"]["0001AA"]["pallet_id"] = "PALLET-A"
+        changes = skid_changes(self.data, normalize_catalog(draft))
+        save_catalog(self.root, draft, self.revision,
+                     confirmation=skid_confirmation(self.revision, changes))
+        self.data, self.revision = load_catalog(self.root)
+
+    def test_confirmed_pallet_rename_updates_skids_and_records_history(self):
+        self.use_pallet_a_in_skid()
+        history_count = len(self.data["skids"]["0001AA"]["history"])
+        before = self.snapshot()
+        plan = preview_pallet_rename(self.root, "PALLET-A", "ＰＡＬＬＥＴ－Ｂ")
+        self.assertEqual((plan["new_name"], plan["affected_skids"], plan["affected_cases"]),
+                         ("PALLET-B", ["0001AA"], ["case"]))
+        self.assertEqual(self.snapshot(), before)
+        with self.assertRaisesRegex(ValueError, "確認番号"):
+            rename_pallet(self.root, "PALLET-A", "PALLET-B", "invalid")
+        rename_pallet(self.root, "PALLET-A", "PALLET-B", plan["confirmation"])
+        saved, _ = load_catalog(self.root)
+        self.assertEqual(list(saved["pallets"]["pallets"]), [STANDARD_PALLET_ID, "PALLET-B"])
+        self.assertEqual(saved["pallets"]["pallets"]["PALLET-B"]["id"], "PALLET-B")
+        self.assertEqual(saved["skids"]["0001AA"]["pallet_id"], "PALLET-B")
+        self.assertEqual(len(saved["skids"]["0001AA"]["history"]), history_count + 1)
+        self.assertEqual(saved["migration"]["pallet_id_history"], {"PALLET-A": "PALLET-B"})
+        with self.assertRaisesRegex(ValueError, "旧"):
+            preview_pallet_rename(self.root, "PALLET-B", "PALLET-A")
+        next_plan = preview_pallet_rename(self.root, "PALLET-B", "PALLET-C")
+        rename_pallet(self.root, "PALLET-B", "PALLET-C", next_plan["confirmation"])
+        saved, _ = load_catalog(self.root)
+        self.assertEqual(saved["migration"]["pallet_id_history"],
+                         {"PALLET-A": "PALLET-C", "PALLET-B": "PALLET-C"})
+        self.assertEqual(saved["skids"]["0001AA"]["pallet_id"], "PALLET-C")
+
+    def test_pallet_rename_rejects_unknown_standard_duplicate_and_blank(self):
+        other = copy.deepcopy(self.data)
+        other["pallets"]["pallets"]["PALLET-X"] = dict(other["pallets"]["pallets"]["PALLET-A"], id="PALLET-X")
+        save_catalog(self.root, other, self.revision)
+        for old, new in (("NONE", "X"), ("PALLET-A", "PALLET-X"), ("PALLET-A", " "),
+                         ("PALLET-A", "PALLET-A"), (STANDARD_PALLET_ID, "OTHER"),
+                         ("PALLET-A", STANDARD_PALLET_ID)):
+            with self.subTest(old=old, new=new), self.assertRaises(ValueError):
+                preview_pallet_rename(self.root, old, new)
+
+    def test_pallet_history_and_maker_must_be_well_formed(self):
+        draft = copy.deepcopy(self.data)
+        draft["pallets"]["pallets"]["PALLET-A"]["maker"] = "Maker"
+        draft["migration"]["pallet_id_history"] = {"OLD-PALLET": "PALLET-A"}
+        validate_catalog(draft)
+        draft["migration"]["pallet_id_history"] = {"PALLET-A": "PALLET-A"}
+        with self.assertRaisesRegex(ValueError, "パレット"):
+            validate_catalog(draft)
+        draft["migration"]["pallet_id_history"] = {}
+        draft["pallets"]["pallets"]["PALLET-A"]["maker"] = 5
+        with self.assertRaisesRegex(ValueError, "maker"):
+            validate_catalog(draft)
+
+    def test_part_supplier_must_be_registered_in_supplier_table(self):
+        draft = copy.deepcopy(self.data)
+        draft["parts"][self.part_id]["supplier_name"] = "Unregistered"
+        with self.assertRaisesRegex(ValueError, "仕入先対応表にありません"):
+            validate_catalog(draft)
+
+    def test_pallet_suppliers_must_be_registered_in_supplier_table(self):
+        draft = copy.deepcopy(self.data)
+        draft["pallets"]["pallets"]["PALLET-A"]["suppliers"] = ["Supplier A", "Unregistered"]
+        with self.assertRaisesRegex(ValueError, "パレット PALLET-A.*Unregistered.*仕入先対応表にありません"):
+            validate_catalog(draft)
+
+        draft = copy.deepcopy(self.data)
+        draft["suppliers"]["0002"] = {"id": "0002", "supplier_name": "Supplier B"}
+        draft["pallets"]["pallets"]["PALLET-A"]["suppliers"] = ["Supplier A", "Supplier B"]
+        validate_catalog(draft)
+        del draft["suppliers"]["0002"]
+        with self.assertRaisesRegex(ValueError, "Supplier B.*仕入先対応表にありません"):
+            validate_catalog(draft)
+
+    def test_lid_name_removal_history_must_be_well_formed(self):
+        draft = copy.deepcopy(self.data)
+        draft["migration"]["lid_name_field_removal"] = {self.lid_id: {"name": "旧名称", "description": ""}}
+        validate_catalog(draft)
+        draft["migration"]["lid_name_field_removal"] = {self.lid_id: {"name": "旧名称"}}
+        with self.assertRaisesRegex(ValueError, "蓋の名称・用途削除履歴"):
+            validate_catalog(draft)
 
     def test_normal_save_protects_history_and_used_model_transitions(self):
         before = self.snapshot()

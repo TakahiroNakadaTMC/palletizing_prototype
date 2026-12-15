@@ -288,6 +288,7 @@ class CatalogValidationTests(unittest.TestCase):
             for row in data[field]:
                 if row["part_number"] == second:
                     row["lid_id"] = "別の外蓋"
+        data["input_lid_dimensions"]["別の外蓋"] = dict(data["input_lid_dimensions"][lid_id])
         for box in data["boxes"]:
             box["lid_fit_type"] = "外嵌め"
         data["algorithm_mode"] = "mixed"

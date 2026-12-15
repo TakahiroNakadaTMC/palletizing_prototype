@@ -20,6 +20,38 @@ th { background: #e8eef8; white-space: nowrap; }
 td button { margin: 0 .3rem .3rem 0; white-space: nowrap; }
 td.actions { display: flex; flex-wrap: wrap; gap: .3rem; min-width: max-content; }
 td.actions button { margin: 0; }
+/* スキッドDB: 候補品番（5列目）だけを折り返して縮め、他の列は1行表示にする */
+.skids-table td:not(:nth-child(5)) { white-space: nowrap; }
+.skids-table td:nth-child(5) { max-width: 28rem; }
+/* 品番・箱種DB: 箱名称（3列目）だけを折り返して縮め、他の列は1行表示にする */
+.parts-table td:not(:nth-child(3)) { white-space: nowrap; }
+.parts-table td:nth-child(3) { max-width: 28rem; }
+/* 箱モデルDB: 互換蓋（6列目）と別称（7列目）だけを折り返して縮める */
+.models-table td:not(:nth-child(6)):not(:nth-child(7)) { white-space: nowrap; }
+.models-table td:nth-child(6) { max-width: 28rem; }
+.models-table td:nth-child(7) { max-width: 16rem; }
+/* 仕入先対応表: 仕入先（1列目）は4桁分の狭い幅、仕入先名は折り返さない */
+.suppliers-table td { white-space: nowrap; }
+.suppliers-table th:nth-child(1), .suppliers-table td:nth-child(1) { width: 6rem; }
+/* ケース: 説明（2列目）と品番／箱名称・数量（5列目）だけを折り返して縮める */
+.cases-table td:not(:nth-child(2)):not(:nth-child(5)) { white-space: nowrap; }
+.cases-table td:nth-child(2) { max-width: 20rem; }
+.cases-table td:nth-child(5) { max-width: 32rem; }
+.model-row-id { grid-template-columns: minmax(12rem, 2fr) minmax(8rem, 1fr); }
+.model-row-size { grid-template-columns: repeat(3, minmax(8rem, 1fr)); }
+.model-row-fit { grid-template-columns: repeat(2, minmax(8rem, 1fr)); }
+/* 蓋DB: 説明（6列目）だけを折り返して縮める */
+.lids-table td:not(:nth-child(6)) { white-space: nowrap; }
+.lids-table td:nth-child(6) { max-width: 28rem; }
+.lid-row-id { grid-template-columns: minmax(12rem, 2fr) minmax(8rem, 1fr); }
+.lid-row-size { grid-template-columns: repeat(3, minmax(8rem, 1fr)); }
+/* パレットDB: 利用可能な仕入先（5列目）だけを折り返して縮める */
+.pallets-table td:not(:nth-child(5)) { white-space: nowrap; }
+.pallets-table td:nth-child(5) { max-width: 28rem; }
+.pallet-row-model { grid-template-columns: minmax(12rem, 2fr) minmax(8rem, 1fr); }
+.pallet-row-size { grid-template-columns: repeat(3, minmax(8rem, 1fr)); }
+.pallet-row-id { grid-template-columns: 1fr; }
+.lid-row-fit { grid-template-columns: repeat(2, minmax(8rem, 1fr)); }
 .error, #form-error { color: #a71c24; white-space: pre-wrap; }
 .success { color: #166239; }
 #feedback { min-height: 1.5em; white-space: pre-wrap; }
@@ -27,9 +59,20 @@ dialog { max-width: 900px; width: calc(100% - 4rem); max-height: 85vh; border: 1
 dialog::backdrop { background: #17233b88; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
 .fields > label { display: flex; flex-direction: column; gap: .4rem; }
+.field-row { grid-column: 1 / -1; display: grid; gap: 1rem; }
+.field-row > label { display: flex; flex-direction: column; gap: .4rem; }
+.skid-row-id { grid-template-columns: minmax(9rem, 1fr) minmax(14rem, 2fr); }
+.skid-row-parts { grid-template-columns: 10rem 8rem 14rem 8rem; }
+.skid-row-limits { grid-template-columns: repeat(3, minmax(9rem, 1fr)); }
+.skid-row-pallet { grid-template-columns: 1fr; }
+@media (max-width: 600px) {
+  .skid-row-id, .skid-row-limits, .model-row-id, .model-row-size, .model-row-fit, .lid-row-id, .lid-row-size, .lid-row-fit, .pallet-row-model, .pallet-row-size { grid-template-columns: 1fr; }
+  .skid-row-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 fieldset { border: 1px solid #c6cfdf; }
 .check-list { max-height: 200px; overflow: auto; }
 .check-list label { display: block; margin: .4rem; }
+.pallet-suppliers input[type="search"] { width: 100%; box-sizing: border-box; margin-bottom: .3rem; }
 .case-line { padding: .75rem; border: 1px solid #c6cfdf; margin: .75rem 0; }
 .case-line select { max-width: 100%; width: 32rem; }
 .case-line input[type="number"] { width: 5rem; }

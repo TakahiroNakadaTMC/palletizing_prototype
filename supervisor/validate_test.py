@@ -443,11 +443,11 @@ class ExternalLidColumnStackTests(PalletCaseBuilderMixin, unittest.TestCase):
         return lower["dimensions"]["height"] - self.box_db[upper_box_id]["fitting_depth"]
 
     def test_external_lid_tp_column_allows_different_box_ids(self):
-        z = self._stacked_z("TP331", "SP3315", "サンボックス330フタ")
+        z = self._stacked_z("TP331", "TP331.5", "サンボックス330フタ")
         result = self.validate_boxes([
             {"box_id": "TP331", "x": 428.0, "y": 328.0,
              "lid_id": "サンボックス330フタ"},
-            {"box_id": "SP3315", "x": 428.0, "y": 328.0, "z": z,
+            {"box_id": "TP331.5", "x": 428.0, "y": 328.0, "z": z,
              "lid_id": "サンボックス330フタ"}
         ])
 
@@ -466,11 +466,11 @@ class ExternalLidColumnStackTests(PalletCaseBuilderMixin, unittest.TestCase):
         self.assertTrue(any("コラム積み条件違反" in v for v in result["violations"]))
 
     def test_external_lid_tp_column_rejects_offset_positions(self):
-        z = self._stacked_z("TP331", "SP3315", "サンボックス330フタ")
+        z = self._stacked_z("TP331", "TP331.5", "サンボックス330フタ")
         result = self.validate_boxes([
             {"box_id": "TP331", "x": 428.0, "y": 328.0,
              "lid_id": "サンボックス330フタ"},
-            {"box_id": "SP3315", "x": 428.02, "y": 328.0, "z": z,
+            {"box_id": "TP331.5", "x": 428.02, "y": 328.0, "z": z,
              "lid_id": "サンボックス330フタ"}
         ])
 
@@ -480,7 +480,7 @@ class ExternalLidColumnStackTests(PalletCaseBuilderMixin, unittest.TestCase):
         box_db = dict(self.box_db)
         upper_id = "TEST_UPPER"
         # Isolate lid compatibility from mixed-layer fitting-depth selection.
-        box_db[upper_id] = dict(self.box_db["SP3315"], id=upper_id,
+        box_db[upper_id] = dict(self.box_db["TP331.5"], id=upper_id,
                                 fitting_depth=self.box_db["TP331"]["fitting_depth"])
         box_list = [
             {"box_id": "TP331", "count": 9, "lid_id": "サンボックス330フタ"},

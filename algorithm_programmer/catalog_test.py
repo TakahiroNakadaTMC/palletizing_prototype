@@ -212,10 +212,10 @@ class CatalogCalculationTests(unittest.TestCase):
         data, case = self.synthetic()
         lid_id = "サンボックス330フタ"
         data["models"] = {model: copy.deepcopy(self.catalog["models"][model])
-                          for model in ("TP331", "SP3315")}
+                          for model in ("TP331", "TP331.5")}
         data["lids"] = copy.deepcopy(self.catalog["lids"])
         data["parts"]["C"] = dict(data["parts"]["B"], id="C", box_name="現場C")
-        for part_id, model in (("A", "TP331"), ("B", "TP331"), ("C", "SP3315")):
+        for part_id, model in (("A", "TP331"), ("B", "TP331"), ("C", "TP331.5")):
             data["parts"][part_id].update(box_model_id=model, lid_id=lid_id)
         data["skids"]["SYNTHETIC"]["part_numbers"] = ["A", "B", "C"]
         data["skids"]["SYNTHETIC"]["pallet"].update(

@@ -684,7 +684,7 @@
   "41250A": {
     "id": "41250A",
     "supplier_name": "水野鉄工",
-    "pallet_id": "LX1010D4H_1000x1000x137",
+    "pallet_id": "LX-1010D4H_1000x1000x137",
     "pallet": {
       "max_x_span": 1005,
       "max_y_span": 1005,
@@ -704,7 +704,7 @@
       "902531200200",
       "902500603500"
     ],
-    "updated_at": "2026-11-17T09:38:53.386497+09:00",
+    "updated_at": "2026-12-15T14:39:48.544444+09:00",
     "history": [
       {
         "updated_at": "2026-11-12T08:23:06.523419+09:00",
@@ -762,6 +762,56 @@
         "after": {
           "supplier_name": "水野鉄工",
           "pallet_id": "LX1010D4H_1000x1000x137",
+          "pallet": {
+            "max_x_span": 1005,
+            "max_y_span": 1005,
+            "max_height": 618
+          },
+          "part_numbers": [
+            "111912501000",
+            "137413601000",
+            "902531400300",
+            "909130302800",
+            "902500600300",
+            "902501011300",
+            "902800400100",
+            "903412001200",
+            "902500812000",
+            "902531301700",
+            "902531200200",
+            "902500603500"
+          ]
+        },
+        "affected_cases": []
+      },
+      {
+        "updated_at": "2026-12-15T14:39:48.544444+09:00",
+        "before": {
+          "supplier_name": "水野鉄工",
+          "pallet_id": "LX1010D4H_1000x1000x137",
+          "pallet": {
+            "max_x_span": 1005,
+            "max_y_span": 1005,
+            "max_height": 618
+          },
+          "part_numbers": [
+            "111912501000",
+            "137413601000",
+            "902531400300",
+            "909130302800",
+            "902500600300",
+            "902501011300",
+            "902800400100",
+            "903412001200",
+            "902500812000",
+            "902531301700",
+            "902531200200",
+            "902500603500"
+          ]
+        },
+        "after": {
+          "supplier_name": "水野鉄工",
+          "pallet_id": "LX-1010D4H_1000x1000x137",
           "pallet": {
             "max_x_span": 1005,
             "max_y_span": 1005,
@@ -1524,7 +1574,7 @@
   "37540E": {
     "id": "37540E",
     "supplier_name": "佐藤鋳工",
-    "pallet_id": "JL-D4-1111E_1100x1100x120",
+    "pallet_id": "JL-D4-1111E_1100x1100x125",
     "pallet": {
       "max_x_span": 1005,
       "max_y_span": 1005,
@@ -1534,7 +1584,7 @@
       "123151510000",
       "123151509000"
     ],
-    "updated_at": "2026-11-17T09:38:53.386497+09:00",
+    "updated_at": "2026-12-15T14:13:09.345022+09:00",
     "history": [
       {
         "updated_at": "2026-11-12T08:23:06.523419+09:00",
@@ -1572,6 +1622,36 @@
         "after": {
           "supplier_name": "佐藤鋳工",
           "pallet_id": "JL-D4-1111E_1100x1100x120",
+          "pallet": {
+            "max_x_span": 1005,
+            "max_y_span": 1005,
+            "max_height": 590
+          },
+          "part_numbers": [
+            "123151510000",
+            "123151509000"
+          ]
+        },
+        "affected_cases": []
+      },
+      {
+        "updated_at": "2026-12-15T14:13:09.345022+09:00",
+        "before": {
+          "supplier_name": "佐藤鋳工",
+          "pallet_id": "JL-D4-1111E_1100x1100x120",
+          "pallet": {
+            "max_x_span": 1005,
+            "max_y_span": 1005,
+            "max_height": 590
+          },
+          "part_numbers": [
+            "123151510000",
+            "123151509000"
+          ]
+        },
+        "after": {
+          "supplier_name": "佐藤鋳工",
+          "pallet_id": "JL-D4-1111E_1100x1100x125",
           "pallet": {
             "max_x_span": 1005,
             "max_y_span": 1005,
@@ -3424,7 +3504,7 @@
   "6436DHKUB": {
     "id": "6436DHKUB",
     "supplier_name": "住友電工",
-    "pallet_id": "GT-111D4-2_1100x1100x150",
+    "pallet_id": "GT-1111D4-2_1100x1100x150",
     "pallet": {
       "max_x_span": 1005,
       "max_y_span": 1005,
@@ -3433,7 +3513,7 @@
     "part_numbers": [
       "234772501000"
     ],
-    "updated_at": "2026-11-17T09:38:53.386497+09:00",
+    "updated_at": "2026-12-15T14:38:04.187730+09:00",
     "history": [
       {
         "updated_at": "2026-11-12T08:23:06.523419+09:00",
@@ -3469,6 +3549,34 @@
         "after": {
           "supplier_name": "住友電工",
           "pallet_id": "GT-111D4-2_1100x1100x150",
+          "pallet": {
+            "max_x_span": 1005,
+            "max_y_span": 1005,
+            "max_height": 721
+          },
+          "part_numbers": [
+            "234772501000"
+          ]
+        },
+        "affected_cases": []
+      },
+      {
+        "updated_at": "2026-12-15T14:38:04.187730+09:00",
+        "before": {
+          "supplier_name": "住友電工",
+          "pallet_id": "GT-111D4-2_1100x1100x150",
+          "pallet": {
+            "max_x_span": 1005,
+            "max_y_span": 1005,
+            "max_height": 721
+          },
+          "part_numbers": [
+            "234772501000"
+          ]
+        },
+        "after": {
+          "supplier_name": "住友電工",
+          "pallet_id": "GT-1111D4-2_1100x1100x150",
           "pallet": {
             "max_x_span": 1005,
             "max_y_span": 1005,
@@ -6248,7 +6356,7 @@
   "71630A": {
     "id": "71630A",
     "supplier_name": "東郷製作所",
-    "pallet_id": "JL-R4-1210C_1200x1000x150",
+    "pallet_id": "JL-R4-1210C_1200x1000x130",
     "pallet": {
       "max_x_span": 1005,
       "max_y_span": 1005,
@@ -6260,7 +6368,7 @@
       "961384250100",
       "961384270100"
     ],
-    "updated_at": "2026-11-17T09:38:53.386497+09:00",
+    "updated_at": "2026-12-15T14:17:09.997721+09:00",
     "history": [
       {
         "updated_at": "2026-11-12T08:23:06.523419+09:00",
@@ -6302,6 +6410,40 @@
         "after": {
           "supplier_name": "東郷製作所",
           "pallet_id": "JL-R4-1210C_1200x1000x150",
+          "pallet": {
+            "max_x_span": 1005,
+            "max_y_span": 1005,
+            "max_height": 927
+          },
+          "part_numbers": [
+            "961384150100",
+            "961384210100",
+            "961384250100",
+            "961384270100"
+          ]
+        },
+        "affected_cases": []
+      },
+      {
+        "updated_at": "2026-12-15T14:17:09.997721+09:00",
+        "before": {
+          "supplier_name": "東郷製作所",
+          "pallet_id": "JL-R4-1210C_1200x1000x150",
+          "pallet": {
+            "max_x_span": 1005,
+            "max_y_span": 1005,
+            "max_height": 927
+          },
+          "part_numbers": [
+            "961384150100",
+            "961384210100",
+            "961384250100",
+            "961384270100"
+          ]
+        },
+        "after": {
+          "supplier_name": "東郷製作所",
+          "pallet_id": "JL-R4-1210C_1200x1000x130",
           "pallet": {
             "max_x_span": 1005,
             "max_y_span": 1005,
@@ -7120,7 +7262,7 @@
   "71630D": {
     "id": "71630D",
     "supplier_name": "東郷製作所",
-    "pallet_id": "JL-R4-1210C_1200x1000x150",
+    "pallet_id": "JL-R4-1210C_1200x1000x130",
     "pallet": {
       "max_x_span": 1005,
       "max_y_span": 1005,
@@ -7131,7 +7273,7 @@
       "905013303500",
       "904681500700"
     ],
-    "updated_at": "2026-11-17T09:38:53.386497+09:00",
+    "updated_at": "2026-12-15T14:17:09.997721+09:00",
     "history": [
       {
         "updated_at": "2026-11-12T08:23:06.523419+09:00",
@@ -7183,13 +7325,45 @@
           ]
         },
         "affected_cases": []
+      },
+      {
+        "updated_at": "2026-12-15T14:17:09.997721+09:00",
+        "before": {
+          "supplier_name": "東郷製作所",
+          "pallet_id": "JL-R4-1210C_1200x1000x150",
+          "pallet": {
+            "max_x_span": 1005,
+            "max_y_span": 1005,
+            "max_height": 927
+          },
+          "part_numbers": [
+            "905201901900",
+            "905013303500",
+            "904681500700"
+          ]
+        },
+        "after": {
+          "supplier_name": "東郷製作所",
+          "pallet_id": "JL-R4-1210C_1200x1000x130",
+          "pallet": {
+            "max_x_span": 1005,
+            "max_y_span": 1005,
+            "max_height": 927
+          },
+          "part_numbers": [
+            "905201901900",
+            "905013303500",
+            "904681500700"
+          ]
+        },
+        "affected_cases": []
       }
     ]
   },
   "26180100T": {
     "id": "26180100T",
     "supplier_name": "光精工",
-    "pallet_id": "R4-102-2_1200x1000x125",
+    "pallet_id": "R4-1012-2_1200x1000x125",
     "pallet": {
       "max_x_span": 1005,
       "max_y_span": 1005,
@@ -7198,7 +7372,7 @@
     "part_numbers": [
       "157032501100"
     ],
-    "updated_at": "2026-11-17T09:38:53.386497+09:00",
+    "updated_at": "2026-12-15T13:59:34.099103+09:00",
     "history": [
       {
         "updated_at": "2026-11-12T08:23:06.523419+09:00",
@@ -7234,6 +7408,34 @@
         "after": {
           "supplier_name": "光精工",
           "pallet_id": "R4-102-2_1200x1000x125",
+          "pallet": {
+            "max_x_span": 1005,
+            "max_y_span": 1005,
+            "max_height": 618
+          },
+          "part_numbers": [
+            "157032501100"
+          ]
+        },
+        "affected_cases": []
+      },
+      {
+        "updated_at": "2026-12-15T13:59:34.099103+09:00",
+        "before": {
+          "supplier_name": "光精工",
+          "pallet_id": "R4-102-2_1200x1000x125",
+          "pallet": {
+            "max_x_span": 1005,
+            "max_y_span": 1005,
+            "max_height": 618
+          },
+          "part_numbers": [
+            "157032501100"
+          ]
+        },
+        "after": {
+          "supplier_name": "光精工",
+          "pallet_id": "R4-1012-2_1200x1000x125",
           "pallet": {
             "max_x_span": 1005,
             "max_y_span": 1005,
@@ -7327,7 +7529,7 @@
   "6436DHKUA": {
     "id": "6436DHKUA",
     "supplier_name": "住友電工",
-    "pallet_id": "GT-111D4-2_1100x1100x150",
+    "pallet_id": "GT-1111D4-2_1100x1100x150",
     "pallet": {
       "max_x_span": 1005,
       "max_y_span": 1005,
@@ -7336,7 +7538,7 @@
     "part_numbers": [
       "238512401000"
     ],
-    "updated_at": "2026-11-17T09:38:53.386497+09:00",
+    "updated_at": "2026-12-15T14:38:04.187730+09:00",
     "history": [
       {
         "updated_at": "2026-11-12T08:23:06.523419+09:00",
@@ -7372,6 +7574,34 @@
         "after": {
           "supplier_name": "住友電工",
           "pallet_id": "GT-111D4-2_1100x1100x150",
+          "pallet": {
+            "max_x_span": 1005,
+            "max_y_span": 1005,
+            "max_height": 721
+          },
+          "part_numbers": [
+            "238512401000"
+          ]
+        },
+        "affected_cases": []
+      },
+      {
+        "updated_at": "2026-12-15T14:38:04.187730+09:00",
+        "before": {
+          "supplier_name": "住友電工",
+          "pallet_id": "GT-111D4-2_1100x1100x150",
+          "pallet": {
+            "max_x_span": 1005,
+            "max_y_span": 1005,
+            "max_height": 721
+          },
+          "part_numbers": [
+            "238512401000"
+          ]
+        },
+        "after": {
+          "supplier_name": "住友電工",
+          "pallet_id": "GT-1111D4-2_1100x1100x150",
           "pallet": {
             "max_x_span": 1005,
             "max_y_span": 1005,
@@ -7924,7 +8154,7 @@
   "50070H": {
     "id": "50070H",
     "supplier_name": "フセラシ",
-    "pallet_id": "D2-1010F_1000x1000x130",
+    "pallet_id": "D2-1010F_1000x1000x132",
     "pallet": {
       "max_x_span": 1005,
       "max_y_span": 1005,
@@ -7933,7 +8163,7 @@
     "part_numbers": [
       "238512503000"
     ],
-    "updated_at": "2026-11-17T09:38:53.386497+09:00",
+    "updated_at": "2026-12-15T14:38:03.039656+09:00",
     "history": [
       {
         "updated_at": "2026-11-12T08:23:06.523419+09:00",
@@ -7969,6 +8199,34 @@
         "after": {
           "supplier_name": "フセラシ",
           "pallet_id": "D2-1010F_1000x1000x130",
+          "pallet": {
+            "max_x_span": 1005,
+            "max_y_span": 1005,
+            "max_height": 708
+          },
+          "part_numbers": [
+            "238512503000"
+          ]
+        },
+        "affected_cases": []
+      },
+      {
+        "updated_at": "2026-12-15T14:38:03.039656+09:00",
+        "before": {
+          "supplier_name": "フセラシ",
+          "pallet_id": "D2-1010F_1000x1000x130",
+          "pallet": {
+            "max_x_span": 1005,
+            "max_y_span": 1005,
+            "max_height": 708
+          },
+          "part_numbers": [
+            "238512503000"
+          ]
+        },
+        "after": {
+          "supplier_name": "フセラシ",
+          "pallet_id": "D2-1010F_1000x1000x132",
           "pallet": {
             "max_x_span": 1005,
             "max_y_span": 1005,

@@ -20,16 +20,16 @@ class RunCatalogTestsRuntimeTest(unittest.TestCase):
             lids={},
             parts={"P-1": dict(id="P-1", supplier_name="S", box_name="B", box_model_id="M", lid_id="L")},
             skids={"KEY-A": dict(
-                supplier_name="S", pallet_id="__STANDARD_1200_1000_130__",
+                supplier_name="S", pallet_id="STANDARD_1200x1000x130",
                 pallet=dict(max_x_span=1360.0, max_y_span=1100.0, max_height=1200.0),
                 part_numbers=["P-1"])},
             cases=dict(test_cases={"one": self.case}, approval_state={"one": True}),
-            pallets={"pallets": {"__STANDARD_1200_1000_130__": {
-                "id": "__STANDARD_1200_1000_130__", "length": 1200, "width": 1000, "height": 130, "suppliers": []
+            pallets={"pallets": {"STANDARD_1200x1000x130": {
+                "id": "STANDARD_1200x1000x130", "length": 1200, "width": 1000, "height": 130, "suppliers": []
             }}},
         )
-        self.pallets = {"pallets": {"__STANDARD_1200_1000_130__": {
-            "id": "__STANDARD_1200_1000_130__", "length": 1200, "width": 1000, "height": 130, "suppliers": []
+        self.pallets = {"pallets": {"STANDARD_1200x1000x130": {
+            "id": "STANDARD_1200x1000x130", "length": 1200, "width": 1000, "height": 130, "suppliers": []
         }}}
         self.result = dict(
             test_name="one",
