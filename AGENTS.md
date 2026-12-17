@@ -2,7 +2,7 @@
 
 ## プロジェクト目的と仕様の優先順位
 
-本プロジェクトは嵌合・リブ付き空箱のパレタイズ計画を改善する試作です。概要と実行手順は [README.md](README.md)、現行の荷姿要件は [constraints/constraints.md](constraints/constraints.md) を基準とします。変更に着手する前に、対象コードと関連仕様を確認してください。
+本プロジェクトは嵌合・リブ付き空箱のパレタイズ計画を改善する試作です。資産の概要と現在利用できる範囲は [README.md](README.md)、現行の荷姿要件は [constraints/constraints.md](constraints/constraints.md) を基準とします。変更に着手する前に、対象コードと関連仕様を確認してください。
 
 ## 重要な不変条件
 
