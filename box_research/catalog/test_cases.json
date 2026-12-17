@@ -13,8 +13,8 @@
       "supplier_name": "アイシン",
       "skid_id": "10194030J"
     },
-    "1019ZOGAE_4": {
-      "name": "1019ZOGAE_4",
+    "1019ZOGAE_04": {
+      "name": "1019ZOGAE_04",
       "description": "TCC No2 コンベ",
       "box_list": [
         {
@@ -25,8 +25,8 @@
       "supplier_name": "アイシン",
       "skid_id": "1019ZOGAE"
     },
-    "1019ZOGAE_5": {
-      "name": "1019ZOGAE_5",
+    "1019ZOGAE_05": {
+      "name": "1019ZOGAE_05",
       "description": "TCC No2 コンベ（箱数調整）",
       "box_list": [
         {
@@ -37,8 +37,8 @@
       "supplier_name": "アイシン",
       "skid_id": "1019ZOGAE"
     },
-    "1019ZOGAE_3": {
-      "name": "1019ZOGAE_3",
+    "1019ZOGAE_03": {
+      "name": "1019ZOGAE_03",
       "description": "TCC No2 コンベ（箱数-20%評価）",
       "box_list": [
         {
@@ -217,8 +217,8 @@
       "supplier_name": "アイシン",
       "skid_id": "10197H"
     },
-    "10197H_5": {
-      "name": "10197H_5",
+    "10197H_05": {
+      "name": "10197H_05",
       "description": "アイシン西尾　ｵｲﾙﾎﾟﾝﾌﾟ（箱数調整）",
       "box_list": [
         {
@@ -353,8 +353,8 @@
       "supplier_name": "アイシン",
       "skid_id": "10196017B"
     },
-    "10196017B_7": {
-      "name": "10196017B_7",
+    "10196017B_07": {
+      "name": "10196017B_07",
       "description": "AKK刈谷（箱数調整）",
       "box_list": [
         {
@@ -521,8 +521,8 @@
       "supplier_name": "アイシン",
       "skid_id": "1019ZF"
     },
-    "1019ZM01A_4": {
-      "name": "1019ZM01A_4",
+    "1019ZM01A_04": {
+      "name": "1019ZM01A_04",
       "description": "アイシン化工　インマニ",
       "box_list": [
         {
@@ -533,8 +533,8 @@
       "supplier_name": "アイシン",
       "skid_id": "1019ZM01A"
     },
-    "1019ZM01A_3": {
-      "name": "1019ZM01A_3",
+    "1019ZM01A_03": {
+      "name": "1019ZM01A_03",
       "description": "アイシン化工　インマニ（箱数-20%評価）",
       "box_list": [
         {
@@ -545,8 +545,8 @@
       "supplier_name": "アイシン",
       "skid_id": "1019ZM01A"
     },
-    "1019ZM01A_5": {
-      "name": "1019ZM01A_5",
+    "1019ZM01A_05": {
+      "name": "1019ZM01A_05",
       "description": "アイシン化工　インマニ（箱数+20%評価）",
       "box_list": [
         {
@@ -557,8 +557,8 @@
       "supplier_name": "アイシン",
       "skid_id": "1019ZM01A"
     },
-    "1019ZOGAC_8": {
-      "name": "1019ZOGAC_8",
+    "1019ZOGAC_08": {
+      "name": "1019ZOGAC_08",
       "description": "TCC No1 1.5L",
       "box_list": [
         {
@@ -569,8 +569,8 @@
       "supplier_name": "アイシン",
       "skid_id": "1019ZOGAC"
     },
-    "1019ZOGAC_7": {
-      "name": "1019ZOGAC_7",
+    "1019ZOGAC_07": {
+      "name": "1019ZOGAC_07",
       "description": "TCC No1 1.5L（箱数-10%評価）",
       "box_list": [
         {
@@ -581,8 +581,8 @@
       "supplier_name": "アイシン",
       "skid_id": "1019ZOGAC"
     },
-    "1019ZOGAC_6": {
-      "name": "1019ZOGAC_6",
+    "1019ZOGAC_06": {
+      "name": "1019ZOGAC_06",
       "description": "TCC No1 1.5L（箱数-20%評価）",
       "box_list": [
         {
@@ -593,8 +593,8 @@
       "supplier_name": "アイシン",
       "skid_id": "1019ZOGAC"
     },
-    "1019ZOGAC_9": {
-      "name": "1019ZOGAC_9",
+    "1019ZOGAC_09": {
+      "name": "1019ZOGAC_09",
       "description": "TCC No1 1.5L（箱数+10%評価）",
       "box_list": [
         {
@@ -629,8 +629,8 @@
       "supplier_name": "アイシン",
       "skid_id": "10194030J"
     },
-    "10194030J_9": {
-      "name": "10194030J_9",
+    "10194030J_09": {
+      "name": "10194030J_09",
       "description": "アイシン西尾　インマニHV（箱数-20%評価）",
       "box_list": [
         {
@@ -665,8 +665,8 @@
       "supplier_name": "アイシン",
       "skid_id": "10194030J"
     },
-    "11472002A_6": {
-      "name": "11472002A_6",
+    "11472002A_06": {
+      "name": "11472002A_06",
       "description": "アーレスティ　コンベ",
       "box_list": [
         {
@@ -701,8 +701,8 @@
       "supplier_name": "アーレスティ",
       "skid_id": "11472002A"
     },
-    "11472002A_9": {
-      "name": "11472002A_9",
+    "11472002A_09": {
+      "name": "11472002A_09",
       "description": "アーレスティ　HV（箱数-20%評価）",
       "box_list": [
         {
@@ -737,8 +737,8 @@
       "supplier_name": "アーレスティ",
       "skid_id": "11472002A"
     },
-    "11472002A_5": {
-      "name": "11472002A_5",
+    "11472002A_05": {
+      "name": "11472002A_05",
       "description": "アーレスティ　コンベ（箱数-10%評価）",
       "box_list": [
         {
@@ -749,8 +749,8 @@
       "supplier_name": "アーレスティ",
       "skid_id": "11472002A"
     },
-    "11472002A_7": {
-      "name": "11472002A_7",
+    "11472002A_07": {
+      "name": "11472002A_07",
       "description": "アーレスティ　コンベ（箱数+10%評価）",
       "box_list": [
         {
@@ -881,8 +881,8 @@
       "supplier_name": "クゼー",
       "skid_id": "32950X"
     },
-    "49190UNTO_8": {
-      "name": "49190UNTO_8",
+    "49190UNTO_08": {
+      "name": "49190UNTO_08",
       "description": "EXバルブ",
       "box_list": [
         {
@@ -893,8 +893,8 @@
       "supplier_name": "ニッタン",
       "skid_id": "49190UNTO"
     },
-    "49190UNTO_9": {
-      "name": "49190UNTO_9",
+    "49190UNTO_09": {
+      "name": "49190UNTO_09",
       "description": "EXバルブ",
       "box_list": [
         {
@@ -917,8 +917,8 @@
       "supplier_name": "ニッタン",
       "skid_id": "49190UNTO"
     },
-    "49190UNTO_7": {
-      "name": "49190UNTO_7",
+    "49190UNTO_07": {
+      "name": "49190UNTO_07",
       "description": "EXバルブ（箱数-10%評価）",
       "box_list": [
         {
@@ -929,8 +929,8 @@
       "supplier_name": "ニッタン",
       "skid_id": "49190UNTO"
     },
-    "49190UNTO_6": {
-      "name": "49190UNTO_6",
+    "49190UNTO_06": {
+      "name": "49190UNTO_06",
       "description": "EXバルブ（箱数-20%評価）",
       "box_list": [
         {
@@ -1133,8 +1133,8 @@
       "supplier_name": "NOK",
       "skid_id": "48150A"
     },
-    "26410602N_4": {
-      "name": "26410602N_4",
+    "26410602N_04": {
+      "name": "26410602N_04",
       "description": "オティックス　ｴﾝﾄﾞｷｬｯﾌﾟ",
       "box_list": [
         {
@@ -1305,8 +1305,8 @@
       "supplier_name": "オティックス",
       "skid_id": "26413807E"
     },
-    "26412D_5": {
-      "name": "26412D_5",
+    "26412D_05": {
+      "name": "26412D_05",
       "description": "ドライブギア",
       "box_list": [
         {
@@ -1317,8 +1317,8 @@
       "supplier_name": "オティックス",
       "skid_id": "26412D"
     },
-    "26412D_9": {
-      "name": "26412D_9",
+    "26412D_09": {
+      "name": "26412D_09",
       "description": "ドライブギア（箱数調整）",
       "box_list": [
         {
@@ -1329,8 +1329,8 @@
       "supplier_name": "オティックス",
       "skid_id": "26412D"
     },
-    "26412D_4": {
-      "name": "26412D_4",
+    "26412D_04": {
+      "name": "26412D_04",
       "description": "ドライブギア（箱数-20%評価）",
       "box_list": [
         {
@@ -1341,8 +1341,8 @@
       "supplier_name": "オティックス",
       "skid_id": "26412D"
     },
-    "26412D_7": {
-      "name": "26412D_7",
+    "26412D_07": {
+      "name": "26412D_07",
       "description": "ドライブギア（箱数調整）",
       "box_list": [
         {
@@ -1353,8 +1353,8 @@
       "supplier_name": "オティックス",
       "skid_id": "26412D"
     },
-    "26412D_6": {
-      "name": "26412D_6",
+    "26412D_06": {
+      "name": "26412D_06",
       "description": "ドライブギア（箱数+20%評価）",
       "box_list": [
         {
@@ -1713,8 +1713,8 @@
       "supplier_name": "オティックス",
       "skid_id": "26413807E"
     },
-    "26410602N_3": {
-      "name": "26410602N_3",
+    "26410602N_03": {
+      "name": "26410602N_03",
       "description": "オティックス　ｴﾝﾄﾞｷｬｯﾌﾟ（箱数-20%評価）",
       "box_list": [
         {
@@ -1737,8 +1737,8 @@
       "supplier_name": "オティックス",
       "skid_id": "26410602N"
     },
-    "26410602N_5": {
-      "name": "26410602N_5",
+    "26410602N_05": {
+      "name": "26410602N_05",
       "description": "オティックス　ｴﾝﾄﾞｷｬｯﾌﾟ（箱数+20%評価）",
       "box_list": [
         {
@@ -1916,9 +1916,9 @@
   },
   "approval_state": {
     "10194030J_11": true,
-    "1019ZOGAE_4": true,
-    "1019ZOGAE_5": true,
-    "1019ZOGAE_3": true,
+    "1019ZOGAE_04": true,
+    "1019ZOGAE_05": true,
+    "1019ZOGAE_03": true,
     "1019ZOGAE_11": true,
     "1019ZOGAE_16": true,
     "1019ZOGAE_15": true,
@@ -1933,7 +1933,7 @@
     "10197H_12": true,
     "10197H_21": true,
     "10197H_36": true,
-    "10197H_5": true,
+    "10197H_05": true,
     "10197H_10": true,
     "10198K_14-14-2": true,
     "10198K_4-3-7": true,
@@ -1941,7 +1941,7 @@
     "10198K_14-14-8": true,
     "10198K_14-18-3": true,
     "10196017B_10": true,
-    "10196017B_7": true,
+    "10196017B_07": true,
     "10196017B_22": true,
     "10196017B_11": true,
     "10196017B_12": true,
@@ -1955,26 +1955,26 @@
     "1019ZF_14": true,
     "1019ZF_19": true,
     "1019ZF_20": true,
-    "1019ZM01A_4": true,
-    "1019ZM01A_3": true,
-    "1019ZM01A_5": true,
-    "1019ZOGAC_8": true,
-    "1019ZOGAC_7": true,
-    "1019ZOGAC_6": true,
-    "1019ZOGAC_9": true,
+    "1019ZM01A_04": true,
+    "1019ZM01A_03": true,
+    "1019ZM01A_05": true,
+    "1019ZOGAC_08": true,
+    "1019ZOGAC_07": true,
+    "1019ZOGAC_06": true,
+    "1019ZOGAC_09": true,
     "1019ZOGAC_10": true,
     "10194030J_10": true,
-    "10194030J_9": true,
+    "10194030J_09": true,
     "10194030J_12": true,
     "10194030J_13": true,
-    "11472002A_6": true,
+    "11472002A_06": true,
     "11472002A_11": true,
     "11472002A_10": true,
-    "11472002A_9": true,
+    "11472002A_09": true,
     "11472002A_12": true,
     "11472002A_13": true,
-    "11472002A_5": true,
-    "11472002A_7": true,
+    "11472002A_05": true,
+    "11472002A_07": true,
     "1100B00CC_44": true,
     "1100B00CC_40": true,
     "1100B00CC_35": true,
@@ -1985,11 +1985,11 @@
     "32950X_14": true,
     "32950X_20": true,
     "32950X_22": true,
-    "49190UNTO_8": true,
-    "49190UNTO_9": true,
+    "49190UNTO_08": true,
+    "49190UNTO_09": true,
     "49190UNTO_11": true,
-    "49190UNTO_7": true,
-    "49190UNTO_6": true,
+    "49190UNTO_07": true,
+    "49190UNTO_06": true,
     "49190UNTO_10": true,
     "48150A_3-7-6-17": true,
     "48150001B_31": true,
@@ -2001,7 +2001,7 @@
     "48150A_2-6-5-14": true,
     "48150A_3-8-7-19": true,
     "48150A_4-8-7-20": true,
-    "26410602N_4": true,
+    "26410602N_04": true,
     "26411F_16-8-4": true,
     "26411F_14-7-4": true,
     "26411F_13-6-3": true,
@@ -2012,11 +2012,11 @@
     "26413807E_12": true,
     "26413807E_17": true,
     "26413807E_18": true,
-    "26412D_5": true,
-    "26412D_9": true,
-    "26412D_4": true,
-    "26412D_7": true,
-    "26412D_6": true,
+    "26412D_05": true,
+    "26412D_09": true,
+    "26412D_04": true,
+    "26412D_07": true,
+    "26412D_06": true,
     "26413807E_42": true,
     "26413807E_38": true,
     "26413807E_46": true,
@@ -2041,9 +2041,9 @@
     "26413807E_27": true,
     "26413807E_37": true,
     "26413807E_41": true,
-    "26410602N_3": true,
+    "26410602N_03": true,
     "26410602N_12": true,
-    "26410602N_5": true,
+    "26410602N_05": true,
     "35810F_28": true,
     "35810F_18": true,
     "35810F_16": true,

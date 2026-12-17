@@ -534,7 +534,7 @@ class RevisedRealLayoutTests(unittest.TestCase):
         self.assertEqual(sum(b["count"] for b in result.unplaced_boxes), 2)
 
     def test_short_y_split_candidates_are_centered(self):
-        for name, per_layer in (("1019ZOGAE_4", 4), ("1019ZOGAC_8", 4), ("11472002A_11", 3)):
+        for name, per_layer in (("1019ZOGAE_04", 4), ("1019ZOGAC_08", 4), ("11472002A_11", 3)):
             with self.subTest(name=name):
                 result, engine = self.run_case(name)
                 spec = self.db[result.boxes[0].box_id]
@@ -550,7 +550,7 @@ class RevisedRealLayoutTests(unittest.TestCase):
                                            engine.pallet.width / 2)
                 self.assertEqual(len({(b.x, b.y) for b in columns}), 1)
                 self.assertTrue(engine._top_support(base)["is_valid"])
-                if name in ("1019ZOGAE_4", "1019ZOGAC_8"):
+                if name in ("1019ZOGAE_04", "1019ZOGAC_08"):
                     self.assertEqual(result.summary["top_support"]["corners_supported"], [True] * 4)
 
     def test_short_x_rows_are_centered_where_split_layout_is_selected(self):
@@ -567,12 +567,12 @@ class RevisedRealLayoutTests(unittest.TestCase):
                                 engine.pallet.length / 2)
 
     def test_nittan_long_side_is_x(self):
-        result, _ = self.run_case("49190UNTO_9")
+        result, _ = self.run_case("49190UNTO_09")
         bounds = result.summary["bounding_box"]
         self.assertGreaterEqual(bounds["x_span"], bounds["y_span"])
 
     def test_othics4_uses_corners_and_center(self):
-        result, _ = self.run_case("26412D_5")
+        result, _ = self.run_case("26412D_05")
         support = result.summary["top_support"]
         self.assertEqual(len(result.boxes), 5)
         self.assertEqual(result.summary["total_layers"], 1)
@@ -640,7 +640,7 @@ class RevisedRealLayoutTests(unittest.TestCase):
                 self.assertGreaterEqual(result.summary["top_support"]["support_area_ratio"], 0.67)
 
     def test_aisin_3_p10_compact_five_box_pattern(self):
-        result, _ = self.run_case("10197H_5")
+        result, _ = self.run_case("10197H_05")
         self.assertEqual(len(result.boxes), 5)
         self.assertEqual(result.unplaced_boxes, [])
         bounds = result.summary["bounding_box"]

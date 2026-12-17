@@ -118,7 +118,7 @@ class CatalogCalculationTests(unittest.TestCase):
     def test_shared_tp_model_and_quantities(self):
         case = copy.deepcopy(self.catalog["cases"]["test_cases"]["1019ZF_17"])
         case["name"] = "tp_alias_fixture"
-        case["box_list"] = (self.catalog["cases"]["test_cases"]["1019ZOGAC_8"]["box_list"]
+        case["box_list"] = (self.catalog["cases"]["test_cases"]["1019ZOGAC_08"]["box_list"]
                             + case["box_list"])
         catalog = copy.deepcopy(self.catalog)
         catalog["skids"]["TP-ALIAS"] = dict(
@@ -439,7 +439,7 @@ class CatalogCalculationTests(unittest.TestCase):
                                        capture_output=True, encoding="utf-8")
             self.assertNotEqual(ambiguous.returncode, 0)
             invalid_geometry = subprocess.run(
-                command + ["--catalog-case", "26410602N_3", "-o", str(target)],
+                command + ["--catalog-case", "26410602N_03", "-o", str(target)],
                 capture_output=True, encoding="utf-8")
             self.assertEqual(invalid_geometry.returncode, 1, invalid_geometry.stderr)
             self.assertFalse(json.loads(target.read_text(encoding="utf-8"))["summary"]["is_valid"])

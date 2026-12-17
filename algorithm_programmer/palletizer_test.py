@@ -518,10 +518,10 @@ class SingleLayerPatternTests(unittest.TestCase):
         parts = catalog["parts"]
         validator = PalletizeValidator(models, lids)
         for name, per_layer, layers, unplaced in (
-                ("1019ZOGAE_4", 4, 1, 0),
-                ("1019ZOGAC_8", 4, 2, 0),
-                ("49190UNTO_8", 4, 2, 0),
-                ("49190UNTO_9", 3, 3, 0)):
+                ("1019ZOGAE_04", 4, 1, 0),
+                ("1019ZOGAC_08", 4, 2, 0),
+                ("49190UNTO_08", 4, 2, 0),
+                ("49190UNTO_09", 3, 3, 0)):
             with self.subTest(name=name):
                 case = resolve_skid_case(catalog["cases"]["test_cases"][name], catalog)
                 grouped_counts = {}
@@ -554,7 +554,7 @@ class SingleLayerPatternTests(unittest.TestCase):
                 center_y = engine.pallet.width / 2.0
                 self.assertTrue(result.summary["top_support"]["is_valid"])
                 for index, box in enumerate(base):
-                    if name == "49190UNTO_8":
+                    if name == "49190UNTO_08":
                         self.assertFalse(box.footprint_min_x < center_x < box.max_x and
                                          box.footprint_min_y < center_y < box.max_y)
                     for other in base[index + 1:]:
