@@ -1,0 +1,242 @@
+{
+  "TP330フタ": {
+    "id": "TP330フタ",
+    "type": "TP",
+    "length": 335,
+    "width": 335,
+    "thickness": 15,
+    "fit_type": "内嵌め",
+    "color": "",
+    "description": "TP330系用／TP-330系1型対応（TP-331, TP-332, TP-333用）"
+  },
+  "サンボックス330フタ": {
+    "id": "サンボックス330フタ",
+    "type": "TP",
+    "length": 344,
+    "width": 344,
+    "thickness": 15,
+    "fit_type": "外嵌め",
+    "color": "",
+    "description": "TP330系用／TP-330系1型対応（TP-331, TP-332, TP-333用）"
+  },
+  "TP340フタ": {
+    "id": "TP340フタ",
+    "type": "TP",
+    "length": 502.5,
+    "width": 335,
+    "thickness": 15,
+    "fit_type": "内嵌め",
+    "color": "",
+    "description": "TP340系用／TP-340系1.5型対応（TP-341, TP-342, TP-343用）"
+  },
+  "サンボックス340フタ": {
+    "id": "サンボックス340フタ",
+    "type": "TP",
+    "length": 512,
+    "width": 345,
+    "thickness": 15,
+    "fit_type": "外嵌め",
+    "color": "",
+    "description": "TP340系用／TP-340系1.5型対応（TP-341, TP-342, TP-343用）"
+  },
+  "TP360フタ": {
+    "id": "TP360フタ",
+    "type": "TP",
+    "length": 670,
+    "width": 335,
+    "thickness": 15,
+    "fit_type": "内嵌め",
+    "color": "",
+    "description": "TP360系用／TP-360系2型対応（TP-362, TP-363用）"
+  },
+  "サンボックス360フタ": {
+    "id": "サンボックス360フタ",
+    "type": "TP",
+    "length": 679,
+    "width": 344,
+    "thickness": 15,
+    "fit_type": "外嵌め",
+    "color": "",
+    "description": "TP360系用／TP-360系2型対応（TP-362, TP-363用）"
+  },
+  "TP460フタ": {
+    "id": "TP460フタ",
+    "type": "TP",
+    "length": 670,
+    "width": 502.5,
+    "thickness": 15,
+    "fit_type": "内嵌め",
+    "color": "",
+    "description": "TP460系用／TP-460系大型対応（TP-462, TP-463用）"
+  },
+  "サンボックス460フタ": {
+    "id": "サンボックス460フタ",
+    "type": "TP",
+    "length": 679,
+    "width": 512,
+    "thickness": 15,
+    "fit_type": "外嵌め",
+    "color": "",
+    "description": "TP460系用／TP-460系大型対応（TP-462, TP-463用）"
+  },
+  "TP130フタ": {
+    "id": "TP130フタ",
+    "type": "TP",
+    "length": 335,
+    "width": 167.5,
+    "thickness": 13,
+    "fit_type": "内嵌め",
+    "color": "",
+    "description": "TP130系用／TP-130系ハーフモジュール対応（TP-131用）"
+  },
+  "無蓋": {
+    "id": "無蓋",
+    "type": "NONE",
+    "length": 0,
+    "width": 0,
+    "thickness": 0,
+    "fit_type": "なし",
+    "color": "",
+    "description": "無蓋／蓋を使用しない場合"
+  },
+  "#10-5": {
+    "id": "#10-5",
+    "type": "OTHER",
+    "length": 338,
+    "width": 338,
+    "thickness": 1,
+    "fit_type": "内嵌め",
+    "color": "半透明",
+    "description": "アイシン高丘　フライホイール2.0専用"
+  },
+  "MT-273": {
+    "id": "MT-273",
+    "type": "OTHER",
+    "length": 335,
+    "width": 335,
+    "thickness": 1,
+    "fit_type": "内嵌め",
+    "color": "透明",
+    "description": "マツオ　クランクキャップ専用"
+  },
+  "PC-7110P": {
+    "id": "PC-7110P",
+    "type": "OTHER",
+    "length": 623,
+    "width": 380,
+    "thickness": 2,
+    "fit_type": "外嵌め",
+    "color": "半透明",
+    "description": "デンソー　オイルレベルセンサー専用"
+  },
+  "RB36・23": {
+    "id": "RB36・23",
+    "type": "OTHER",
+    "length": 515,
+    "width": 352,
+    "thickness": 15,
+    "fit_type": "外嵌め",
+    "color": "",
+    "description": "日本ガスケット　ヘッドガスケット専用"
+  },
+  "RB41": {
+    "id": "RB41",
+    "type": "OTHER",
+    "length": 632,
+    "width": 383,
+    "thickness": 10,
+    "fit_type": "外嵌め",
+    "color": "半透明",
+    "description": "デンソー　オイルフィルター専用"
+  },
+  "TP33蓋(IC)": {
+    "id": "TP33蓋(IC)",
+    "type": "TP",
+    "length": 335,
+    "width": 335,
+    "thickness": 15,
+    "fit_type": "内嵌め",
+    "color": "",
+    "description": "TP33系"
+  },
+  "TP34蓋": {
+    "id": "TP34蓋",
+    "type": "TP",
+    "length": 513,
+    "width": 344,
+    "thickness": 15,
+    "fit_type": "外嵌め",
+    "color": "",
+    "description": "TP34系"
+  },
+  "TP34蓋(IC)": {
+    "id": "TP34蓋(IC)",
+    "type": "TP",
+    "length": 502.5,
+    "width": 335,
+    "thickness": 15,
+    "fit_type": "内嵌め",
+    "color": "",
+    "description": "TP34系"
+  },
+  "TP34蓋ロック付き": {
+    "id": "TP34蓋ロック付き",
+    "type": "TP",
+    "length": 512,
+    "width": 351,
+    "thickness": 20,
+    "fit_type": "外嵌め",
+    "color": "",
+    "description": "TP34系／ロック付き"
+  },
+  "TP36蓋": {
+    "id": "TP36蓋",
+    "type": "TP",
+    "length": 679,
+    "width": 344,
+    "thickness": 15,
+    "fit_type": "外嵌め",
+    "color": "",
+    "description": "TP36系"
+  },
+  "サンボックス#14C": {
+    "id": "サンボックス#14C",
+    "type": "OTHER",
+    "length": 485,
+    "width": 365,
+    "thickness": 15,
+    "fit_type": "外嵌め",
+    "color": "",
+    "description": "日本ガスケット　EGRクーラーガスケット専用"
+  },
+  "サンボックス#20": {
+    "id": "サンボックス#20",
+    "type": "OTHER",
+    "length": 477,
+    "width": 377,
+    "thickness": 15,
+    "fit_type": "外嵌め",
+    "color": "",
+    "description": "NP20B系"
+  },
+  "サンボックス#26": {
+    "id": "サンボックス#26",
+    "type": "OTHER",
+    "length": 529,
+    "width": 447,
+    "thickness": 20,
+    "fit_type": "外嵌め",
+    "color": "",
+    "description": "オティックス　ラッシュアジャスター専用"
+  },
+  "サンボックス#22Bフタ": {
+    "id": "サンボックス#22Bフタ",
+    "type": "OTHER",
+    "length": 606,
+    "width": 369,
+    "thickness": 15,
+    "fit_type": "内嵌め",
+    "color": "",
+    "description": "NP000008系"
+  }
+}

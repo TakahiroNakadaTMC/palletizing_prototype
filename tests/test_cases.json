@@ -1,0 +1,2060 @@
+{
+  "schema_version": 2,
+  "test_cases": {
+    "10194030J_11": {
+      "name": "10194030J_11",
+      "description": "アイシン西尾　インマニHV",
+      "box_list": [
+        {
+          "part_number": "171202402000",
+          "count": 11
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10194030J"
+    },
+    "1019ZOGAE_04": {
+      "name": "1019ZOGAE_04",
+      "description": "TCC No2 コンベ",
+      "box_list": [
+        {
+          "part_number": "113201502100",
+          "count": 4
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZOGAE"
+    },
+    "1019ZOGAE_05": {
+      "name": "1019ZOGAE_05",
+      "description": "TCC No2 コンベ（箱数調整）",
+      "box_list": [
+        {
+          "part_number": "113201502100",
+          "count": 5
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZOGAE"
+    },
+    "1019ZOGAE_03": {
+      "name": "1019ZOGAE_03",
+      "description": "TCC No2 コンベ（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "113201502100",
+          "count": 3
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZOGAE"
+    },
+    "1019ZOGAE_11": {
+      "name": "1019ZOGAE_11",
+      "description": "TCC No2 コンベ（箱数調整）",
+      "box_list": [
+        {
+          "part_number": "113201502100",
+          "count": 11
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZOGAE"
+    },
+    "1019ZOGAE_16": {
+      "name": "1019ZOGAE_16",
+      "description": "TCC No2 コンベ（箱数調整）",
+      "box_list": [
+        {
+          "part_number": "113201502100",
+          "count": 16
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZOGAE"
+    },
+    "1019ZOGAE_15": {
+      "name": "1019ZOGAE_15",
+      "description": "TCC No2 HV",
+      "box_list": [
+        {
+          "part_number": "113201502100",
+          "count": 15
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZOGAE"
+    },
+    "1019ZOGAE_14": {
+      "name": "1019ZOGAE_14",
+      "description": "TCC No2 HV（箱数-10%評価）",
+      "box_list": [
+        {
+          "part_number": "113201502100",
+          "count": 14
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZOGAE"
+    },
+    "1019ZOGAE_12": {
+      "name": "1019ZOGAE_12",
+      "description": "TCC No2 HV（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "113201502100",
+          "count": 12
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZOGAE"
+    },
+    "1019ZOGAE_17": {
+      "name": "1019ZOGAE_17",
+      "description": "TCC No2 HV（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "113201502100",
+          "count": 17
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZOGAE"
+    },
+    "1019ZOGAE_18": {
+      "name": "1019ZOGAE_18",
+      "description": "TCC No2 HV（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "113201502100",
+          "count": 18
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZOGAE"
+    },
+    "10196017B_63": {
+      "name": "10196017B_63",
+      "description": "アイシン小川　HVダンパー",
+      "box_list": [
+        {
+          "part_number": "31270K001300",
+          "count": 63
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10196017B"
+    },
+    "10196017B_35": {
+      "name": "10196017B_35",
+      "description": "アイシン小川　HVダンパー（箱数調整）",
+      "box_list": [
+        {
+          "part_number": "31270K001300",
+          "count": 35
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10196017B"
+    },
+    "10196017B_49": {
+      "name": "10196017B_49",
+      "description": "アイシン小川　HVダンパー（箱数調整）",
+      "box_list": [
+        {
+          "part_number": "31270K001300",
+          "count": 49
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10196017B"
+    },
+    "10196017B_69": {
+      "name": "10196017B_69",
+      "description": "アイシン小川　HVダンパー（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "31270K001300",
+          "count": 69
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10196017B"
+    },
+    "10197H_12": {
+      "name": "10197H_12",
+      "description": "アイシン西尾　ｵｲﾙﾎﾟﾝﾌﾟ",
+      "box_list": [
+        {
+          "part_number": "151002402000",
+          "count": 12
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10197H"
+    },
+    "10197H_21": {
+      "name": "10197H_21",
+      "description": "アイシン西尾　ｵｲﾙﾎﾟﾝﾌﾟ（箱数調整）",
+      "box_list": [
+        {
+          "part_number": "151002402000",
+          "count": 21
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10197H"
+    },
+    "10197H_36": {
+      "name": "10197H_36",
+      "description": "アイシン西尾　ｵｲﾙﾎﾟﾝﾌﾟ（箱数調整）",
+      "box_list": [
+        {
+          "part_number": "151002402000",
+          "count": 36
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10197H"
+    },
+    "10197H_05": {
+      "name": "10197H_05",
+      "description": "アイシン西尾　ｵｲﾙﾎﾟﾝﾌﾟ（箱数調整）",
+      "box_list": [
+        {
+          "part_number": "151002402000",
+          "count": 5
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10197H"
+    },
+    "10197H_10": {
+      "name": "10197H_10",
+      "description": "アイシン西尾　ｵｲﾙﾎﾟﾝﾌﾟ（箱数調整）",
+      "box_list": [
+        {
+          "part_number": "151002402000",
+          "count": 10
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10197H"
+    },
+    "10198K_14-14-2": {
+      "name": "10198K_14-14-2",
+      "description": "アイシン半田　混載",
+      "box_list": [
+        {
+          "part_number": "160321519000",
+          "count": 14
+        },
+        {
+          "part_number": "160322402000",
+          "count": 14
+        },
+        {
+          "part_number": "152502501000",
+          "count": 2
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10198K"
+    },
+    "10198K_4-3-7": {
+      "name": "10198K_4-3-7",
+      "description": "アイシン半田　混載（箱数調整）",
+      "box_list": [
+        {
+          "part_number": "160321519000",
+          "count": 4
+        },
+        {
+          "part_number": "160322402000",
+          "count": 3
+        },
+        {
+          "part_number": "152502501000",
+          "count": 7
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10198K"
+    },
+    "10198K_10-4-6": {
+      "name": "10198K_10-4-6",
+      "description": "アイシン半田　混載（箱数調整）",
+      "box_list": [
+        {
+          "part_number": "160321519000",
+          "count": 10
+        },
+        {
+          "part_number": "160322402000",
+          "count": 4
+        },
+        {
+          "part_number": "152502501000",
+          "count": 6
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10198K"
+    },
+    "10198K_14-14-8": {
+      "name": "10198K_14-14-8",
+      "description": "アイシン半田　混載（箱数調整）",
+      "box_list": [
+        {
+          "part_number": "160321519000",
+          "count": 14
+        },
+        {
+          "part_number": "160322402000",
+          "count": 14
+        },
+        {
+          "part_number": "152502501000",
+          "count": 8
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10198K"
+    },
+    "10198K_14-18-3": {
+      "name": "10198K_14-18-3",
+      "description": "アイシン半田　混載（箱数調整）",
+      "box_list": [
+        {
+          "part_number": "160321519000",
+          "count": 14
+        },
+        {
+          "part_number": "160322402000",
+          "count": 18
+        },
+        {
+          "part_number": "152502501000",
+          "count": 3
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10198K"
+    },
+    "10196017B_10": {
+      "name": "10196017B_10",
+      "description": "AKK刈谷",
+      "box_list": [
+        {
+          "part_number": "31270K001300",
+          "count": 10
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10196017B"
+    },
+    "10196017B_07": {
+      "name": "10196017B_07",
+      "description": "AKK刈谷（箱数調整）",
+      "box_list": [
+        {
+          "part_number": "31270K001300",
+          "count": 7
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10196017B"
+    },
+    "10196017B_22": {
+      "name": "10196017B_22",
+      "description": "AKK刈谷（箱数調整）",
+      "box_list": [
+        {
+          "part_number": "31270K001300",
+          "count": 22
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10196017B"
+    },
+    "10196017B_11": {
+      "name": "10196017B_11",
+      "description": "AKK刈谷（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "31270K001300",
+          "count": 11
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10196017B"
+    },
+    "10196017B_12": {
+      "name": "10196017B_12",
+      "description": "AKK刈谷（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "31270K001300",
+          "count": 12
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10196017B"
+    },
+    "1019ZB_23": {
+      "name": "1019ZB_23",
+      "description": "TCC NO1",
+      "box_list": [
+        {
+          "part_number": "113102401000",
+          "count": 23
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZB"
+    },
+    "1019ZB_21": {
+      "name": "1019ZB_21",
+      "description": "TCC NO1（箱数-10%評価）",
+      "box_list": [
+        {
+          "part_number": "113102401000",
+          "count": 21
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZB"
+    },
+    "1019ZB_18": {
+      "name": "1019ZB_18",
+      "description": "TCC NO1（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "113102401000",
+          "count": 18
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZB"
+    },
+    "1019ZB_25": {
+      "name": "1019ZB_25",
+      "description": "TCC NO1（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "113102401000",
+          "count": 25
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZB"
+    },
+    "1019ZB_28": {
+      "name": "1019ZB_28",
+      "description": "TCC NO1（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "113102401000",
+          "count": 28
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZB"
+    },
+    "1019ZF_17": {
+      "name": "1019ZF_17",
+      "description": "TCC No2",
+      "box_list": [
+        {
+          "part_number": "113202401000",
+          "count": 17
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZF"
+    },
+    "1019ZF_15": {
+      "name": "1019ZF_15",
+      "description": "TCC No2（箱数-10%評価）",
+      "box_list": [
+        {
+          "part_number": "113202401000",
+          "count": 15
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZF"
+    },
+    "1019ZF_14": {
+      "name": "1019ZF_14",
+      "description": "TCC No2（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "113202401000",
+          "count": 14
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZF"
+    },
+    "1019ZF_19": {
+      "name": "1019ZF_19",
+      "description": "TCC No2（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "113202401000",
+          "count": 19
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZF"
+    },
+    "1019ZF_20": {
+      "name": "1019ZF_20",
+      "description": "TCC No2（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "113202401000",
+          "count": 20
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZF"
+    },
+    "1019ZM01A_04": {
+      "name": "1019ZM01A_04",
+      "description": "アイシン化工　インマニ",
+      "box_list": [
+        {
+          "part_number": "171202401000",
+          "count": 4
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZM01A"
+    },
+    "1019ZM01A_03": {
+      "name": "1019ZM01A_03",
+      "description": "アイシン化工　インマニ（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "171202401000",
+          "count": 3
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZM01A"
+    },
+    "1019ZM01A_05": {
+      "name": "1019ZM01A_05",
+      "description": "アイシン化工　インマニ（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "171202401000",
+          "count": 5
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZM01A"
+    },
+    "1019ZOGAC_08": {
+      "name": "1019ZOGAC_08",
+      "description": "TCC No1 1.5L",
+      "box_list": [
+        {
+          "part_number": "113101501000",
+          "count": 8
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZOGAC"
+    },
+    "1019ZOGAC_07": {
+      "name": "1019ZOGAC_07",
+      "description": "TCC No1 1.5L（箱数-10%評価）",
+      "box_list": [
+        {
+          "part_number": "113101501000",
+          "count": 7
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZOGAC"
+    },
+    "1019ZOGAC_06": {
+      "name": "1019ZOGAC_06",
+      "description": "TCC No1 1.5L（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "113101501000",
+          "count": 6
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZOGAC"
+    },
+    "1019ZOGAC_09": {
+      "name": "1019ZOGAC_09",
+      "description": "TCC No1 1.5L（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "113101501000",
+          "count": 9
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZOGAC"
+    },
+    "1019ZOGAC_10": {
+      "name": "1019ZOGAC_10",
+      "description": "TCC No1 1.5L（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "113101501000",
+          "count": 10
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "1019ZOGAC"
+    },
+    "10194030J_10": {
+      "name": "10194030J_10",
+      "description": "アイシン西尾　インマニHV（箱数-10%評価）",
+      "box_list": [
+        {
+          "part_number": "171202402000",
+          "count": 10
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10194030J"
+    },
+    "10194030J_09": {
+      "name": "10194030J_09",
+      "description": "アイシン西尾　インマニHV（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "171202402000",
+          "count": 9
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10194030J"
+    },
+    "10194030J_12": {
+      "name": "10194030J_12",
+      "description": "アイシン西尾　インマニHV（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "171202402000",
+          "count": 12
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10194030J"
+    },
+    "10194030J_13": {
+      "name": "10194030J_13",
+      "description": "アイシン西尾　インマニHV（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "171202402000",
+          "count": 13
+        }
+      ],
+      "supplier_name": "アイシン",
+      "skid_id": "10194030J"
+    },
+    "11472002A_06": {
+      "name": "11472002A_06",
+      "description": "アーレスティ　コンベ",
+      "box_list": [
+        {
+          "part_number": "114201502000",
+          "count": 6
+        }
+      ],
+      "supplier_name": "アーレスティ",
+      "skid_id": "11472002A"
+    },
+    "11472002A_11": {
+      "name": "11472002A_11",
+      "description": "アーレスティ　HV",
+      "box_list": [
+        {
+          "part_number": "114201502000",
+          "count": 11
+        }
+      ],
+      "supplier_name": "アーレスティ",
+      "skid_id": "11472002A"
+    },
+    "11472002A_10": {
+      "name": "11472002A_10",
+      "description": "アーレスティ　HV（箱数-10%評価）",
+      "box_list": [
+        {
+          "part_number": "114201502000",
+          "count": 10
+        }
+      ],
+      "supplier_name": "アーレスティ",
+      "skid_id": "11472002A"
+    },
+    "11472002A_09": {
+      "name": "11472002A_09",
+      "description": "アーレスティ　HV（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "114201502000",
+          "count": 9
+        }
+      ],
+      "supplier_name": "アーレスティ",
+      "skid_id": "11472002A"
+    },
+    "11472002A_12": {
+      "name": "11472002A_12",
+      "description": "アーレスティ　HV（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "114201502000",
+          "count": 12
+        }
+      ],
+      "supplier_name": "アーレスティ",
+      "skid_id": "11472002A"
+    },
+    "11472002A_13": {
+      "name": "11472002A_13",
+      "description": "アーレスティ　HV（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "114201502000",
+          "count": 13
+        }
+      ],
+      "supplier_name": "アーレスティ",
+      "skid_id": "11472002A"
+    },
+    "11472002A_05": {
+      "name": "11472002A_05",
+      "description": "アーレスティ　コンベ（箱数-10%評価）",
+      "box_list": [
+        {
+          "part_number": "114201502000",
+          "count": 5
+        }
+      ],
+      "supplier_name": "アーレスティ",
+      "skid_id": "11472002A"
+    },
+    "11472002A_07": {
+      "name": "11472002A_07",
+      "description": "アーレスティ　コンベ（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "114201502000",
+          "count": 7
+        }
+      ],
+      "supplier_name": "アーレスティ",
+      "skid_id": "11472002A"
+    },
+    "1100B00CC_44": {
+      "name": "1100B00CC_44",
+      "description": "アート金属　ピストン",
+      "box_list": [
+        {
+          "part_number": "132111507002",
+          "count": 44
+        }
+      ],
+      "supplier_name": "アート金属",
+      "skid_id": "1100B00CC"
+    },
+    "1100B00CC_40": {
+      "name": "1100B00CC_40",
+      "description": "アート金属　ピストン（箱数-10%評価）",
+      "box_list": [
+        {
+          "part_number": "132111507002",
+          "count": 40
+        }
+      ],
+      "supplier_name": "アート金属",
+      "skid_id": "1100B00CC"
+    },
+    "1100B00CC_35": {
+      "name": "1100B00CC_35",
+      "description": "アート金属　ピストン（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "132111507002",
+          "count": 35
+        }
+      ],
+      "supplier_name": "アート金属",
+      "skid_id": "1100B00CC"
+    },
+    "1100B00CC_48": {
+      "name": "1100B00CC_48",
+      "description": "アート金属　ピストン（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "132111507002",
+          "count": 48
+        }
+      ],
+      "supplier_name": "アート金属",
+      "skid_id": "1100B00CC"
+    },
+    "1100B00CC_53": {
+      "name": "1100B00CC_53",
+      "description": "アート金属　ピストン（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "132111507002",
+          "count": 53
+        }
+      ],
+      "supplier_name": "アート金属",
+      "skid_id": "1100B00CC"
+    },
+    "32950X_18": {
+      "name": "32950X_18",
+      "description": "クゼー",
+      "box_list": [
+        {
+          "part_number": "160311502000",
+          "count": 18
+        }
+      ],
+      "supplier_name": "クゼー",
+      "skid_id": "32950X"
+    },
+    "32950X_16": {
+      "name": "32950X_16",
+      "description": "クゼー（箱数-10%評価）",
+      "box_list": [
+        {
+          "part_number": "160311502000",
+          "count": 16
+        }
+      ],
+      "supplier_name": "クゼー",
+      "skid_id": "32950X"
+    },
+    "32950X_14": {
+      "name": "32950X_14",
+      "description": "クゼー（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "160311502000",
+          "count": 14
+        }
+      ],
+      "supplier_name": "クゼー",
+      "skid_id": "32950X"
+    },
+    "32950X_20": {
+      "name": "32950X_20",
+      "description": "クゼー（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "160311502000",
+          "count": 20
+        }
+      ],
+      "supplier_name": "クゼー",
+      "skid_id": "32950X"
+    },
+    "32950X_22": {
+      "name": "32950X_22",
+      "description": "クゼー（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "160311502000",
+          "count": 22
+        }
+      ],
+      "supplier_name": "クゼー",
+      "skid_id": "32950X"
+    },
+    "49190UNTO_08": {
+      "name": "49190UNTO_08",
+      "description": "EXバルブ",
+      "box_list": [
+        {
+          "part_number": "137152404000",
+          "count": 8
+        }
+      ],
+      "supplier_name": "ニッタン",
+      "skid_id": "49190UNTO"
+    },
+    "49190UNTO_09": {
+      "name": "49190UNTO_09",
+      "description": "EXバルブ",
+      "box_list": [
+        {
+          "part_number": "137152404000",
+          "count": 9
+        }
+      ],
+      "supplier_name": "ニッタン",
+      "skid_id": "49190UNTO"
+    },
+    "49190UNTO_11": {
+      "name": "49190UNTO_11",
+      "description": "EXバルブ（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "137152404000",
+          "count": 11
+        }
+      ],
+      "supplier_name": "ニッタン",
+      "skid_id": "49190UNTO"
+    },
+    "49190UNTO_07": {
+      "name": "49190UNTO_07",
+      "description": "EXバルブ（箱数-10%評価）",
+      "box_list": [
+        {
+          "part_number": "137152404000",
+          "count": 7
+        }
+      ],
+      "supplier_name": "ニッタン",
+      "skid_id": "49190UNTO"
+    },
+    "49190UNTO_06": {
+      "name": "49190UNTO_06",
+      "description": "EXバルブ（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "137152404000",
+          "count": 6
+        }
+      ],
+      "supplier_name": "ニッタン",
+      "skid_id": "49190UNTO"
+    },
+    "49190UNTO_10": {
+      "name": "49190UNTO_10",
+      "description": "EXバルブ（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "137152404000",
+          "count": 10
+        }
+      ],
+      "supplier_name": "ニッタン",
+      "skid_id": "49190UNTO"
+    },
+    "48150A_3-7-6-17": {
+      "name": "48150A_3-7-6-17",
+      "description": "NOK混載",
+      "box_list": [
+        {
+          "part_number": "909130210100",
+          "count": 3
+        },
+        {
+          "part_number": "903119001000",
+          "count": 7
+        },
+        {
+          "part_number": "232912802000",
+          "count": 6
+        },
+        {
+          "part_number": "903019200500",
+          "count": 17
+        }
+      ],
+      "supplier_name": "NOK",
+      "skid_id": "48150A"
+    },
+    "48150001B_31": {
+      "name": "48150001B_31",
+      "description": "ダンパープーリ",
+      "box_list": [
+        {
+          "part_number": "134701515000",
+          "count": 31
+        }
+      ],
+      "supplier_name": "NOK",
+      "skid_id": "48150001B"
+    },
+    "48150001B_28": {
+      "name": "48150001B_28",
+      "description": "ダンパープーリ（箱数-10%評価）",
+      "box_list": [
+        {
+          "part_number": "134701515000",
+          "count": 28
+        }
+      ],
+      "supplier_name": "NOK",
+      "skid_id": "48150001B"
+    },
+    "48150001B_25": {
+      "name": "48150001B_25",
+      "description": "ダンパープーリ（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "134701515000",
+          "count": 25
+        }
+      ],
+      "supplier_name": "NOK",
+      "skid_id": "48150001B"
+    },
+    "48150001B_34": {
+      "name": "48150001B_34",
+      "description": "ダンパープーリ（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "134701515000",
+          "count": 34
+        }
+      ],
+      "supplier_name": "NOK",
+      "skid_id": "48150001B"
+    },
+    "48150001B_37": {
+      "name": "48150001B_37",
+      "description": "ダンパープーリ（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "134701515000",
+          "count": 37
+        }
+      ],
+      "supplier_name": "NOK",
+      "skid_id": "48150001B"
+    },
+    "48150A_3-6-5-15": {
+      "name": "48150A_3-6-5-15",
+      "description": "NOK混載（箱数-10%評価）",
+      "box_list": [
+        {
+          "part_number": "909130210100",
+          "count": 3
+        },
+        {
+          "part_number": "903119001000",
+          "count": 6
+        },
+        {
+          "part_number": "232912802000",
+          "count": 5
+        },
+        {
+          "part_number": "903019200500",
+          "count": 15
+        }
+      ],
+      "supplier_name": "NOK",
+      "skid_id": "48150A"
+    },
+    "48150A_2-6-5-14": {
+      "name": "48150A_2-6-5-14",
+      "description": "NOK混載（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "909130210100",
+          "count": 2
+        },
+        {
+          "part_number": "903119001000",
+          "count": 6
+        },
+        {
+          "part_number": "232912802000",
+          "count": 5
+        },
+        {
+          "part_number": "903019200500",
+          "count": 14
+        }
+      ],
+      "supplier_name": "NOK",
+      "skid_id": "48150A"
+    },
+    "48150A_3-8-7-19": {
+      "name": "48150A_3-8-7-19",
+      "description": "NOK混載（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "909130210100",
+          "count": 3
+        },
+        {
+          "part_number": "903119001000",
+          "count": 8
+        },
+        {
+          "part_number": "232912802000",
+          "count": 7
+        },
+        {
+          "part_number": "903019200500",
+          "count": 19
+        }
+      ],
+      "supplier_name": "NOK",
+      "skid_id": "48150A"
+    },
+    "48150A_4-8-7-20": {
+      "name": "48150A_4-8-7-20",
+      "description": "NOK混載（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "909130210100",
+          "count": 4
+        },
+        {
+          "part_number": "903119001000",
+          "count": 8
+        },
+        {
+          "part_number": "232912802000",
+          "count": 7
+        },
+        {
+          "part_number": "903019200500",
+          "count": 20
+        }
+      ],
+      "supplier_name": "NOK",
+      "skid_id": "48150A"
+    },
+    "26410602N_04": {
+      "name": "26410602N_04",
+      "description": "オティックス　ｴﾝﾄﾞｷｬｯﾌﾟ",
+      "box_list": [
+        {
+          "part_number": "137162501000",
+          "count": 4
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26410602N"
+    },
+    "26411F_16-8-4": {
+      "name": "26411F_16-8-4",
+      "description": "ローラーロッカー",
+      "box_list": [
+        {
+          "part_number": "138012501000",
+          "count": 16
+        },
+        {
+          "part_number": "137507002100",
+          "count": 8
+        },
+        {
+          "part_number": "234702501000",
+          "count": 4
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26411F"
+    },
+    "26411F_14-7-4": {
+      "name": "26411F_14-7-4",
+      "description": "ローラーロッカー（箱数-10%評価）",
+      "box_list": [
+        {
+          "part_number": "138012501000",
+          "count": 14
+        },
+        {
+          "part_number": "137507002100",
+          "count": 7
+        },
+        {
+          "part_number": "234702501000",
+          "count": 4
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26411F"
+    },
+    "26411F_13-6-3": {
+      "name": "26411F_13-6-3",
+      "description": "ローラーロッカー（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "138012501000",
+          "count": 13
+        },
+        {
+          "part_number": "137507002100",
+          "count": 6
+        },
+        {
+          "part_number": "234702501000",
+          "count": 3
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26411F"
+    },
+    "26411F_18-9-4": {
+      "name": "26411F_18-9-4",
+      "description": "ローラーロッカー（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "138012501000",
+          "count": 18
+        },
+        {
+          "part_number": "137507002100",
+          "count": 9
+        },
+        {
+          "part_number": "234702501000",
+          "count": 4
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26411F"
+    },
+    "26411F_19-10-5": {
+      "name": "26411F_19-10-5",
+      "description": "ローラーロッカー（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "138012501000",
+          "count": 19
+        },
+        {
+          "part_number": "137507002100",
+          "count": 10
+        },
+        {
+          "part_number": "234702501000",
+          "count": 5
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26411F"
+    },
+    "26413807E_15": {
+      "name": "26413807E_15",
+      "description": "バランサー",
+      "box_list": [
+        {
+          "part_number": "111031502100",
+          "count": 15
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413807E"
+    },
+    "26413807E_14": {
+      "name": "26413807E_14",
+      "description": "バランサー（箱数-10%評価）",
+      "box_list": [
+        {
+          "part_number": "111031502100",
+          "count": 14
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413807E"
+    },
+    "26413807E_12": {
+      "name": "26413807E_12",
+      "description": "バランサー（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "111031502100",
+          "count": 12
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413807E"
+    },
+    "26413807E_17": {
+      "name": "26413807E_17",
+      "description": "バランサー（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "111031502100",
+          "count": 17
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413807E"
+    },
+    "26413807E_18": {
+      "name": "26413807E_18",
+      "description": "バランサー（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "111031502100",
+          "count": 18
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413807E"
+    },
+    "26412D_05": {
+      "name": "26412D_05",
+      "description": "ドライブギア",
+      "box_list": [
+        {
+          "part_number": "136311501000",
+          "count": 5
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26412D"
+    },
+    "26412D_09": {
+      "name": "26412D_09",
+      "description": "ドライブギア（箱数調整）",
+      "box_list": [
+        {
+          "part_number": "136311501000",
+          "count": 9
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26412D"
+    },
+    "26412D_04": {
+      "name": "26412D_04",
+      "description": "ドライブギア（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "136311501000",
+          "count": 4
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26412D"
+    },
+    "26412D_07": {
+      "name": "26412D_07",
+      "description": "ドライブギア（箱数調整）",
+      "box_list": [
+        {
+          "part_number": "136311501000",
+          "count": 7
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26412D"
+    },
+    "26412D_06": {
+      "name": "26412D_06",
+      "description": "ドライブギア（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "136311501000",
+          "count": 6
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26412D"
+    },
+    "26413807E_42": {
+      "name": "26413807E_42",
+      "description": "ﾊｳｼﾞﾝｸﾞ　1.5L",
+      "box_list": [
+        {
+          "part_number": "111031502100",
+          "count": 42
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413807E"
+    },
+    "26413807E_38": {
+      "name": "26413807E_38",
+      "description": "ﾊｳｼﾞﾝｸﾞ　1.5L（箱数-10%評価）",
+      "box_list": [
+        {
+          "part_number": "111031502100",
+          "count": 38
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413807E"
+    },
+    "26413807E_46": {
+      "name": "26413807E_46",
+      "description": "ﾊｳｼﾞﾝｸﾞ　1.5L（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "111031502100",
+          "count": 46
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413807E"
+    },
+    "26413807E_50": {
+      "name": "26413807E_50",
+      "description": "ﾊｳｼﾞﾝｸﾞ　1.5L（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "111031502100",
+          "count": 50
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413807E"
+    },
+    "26413D_15-15": {
+      "name": "26413D_15-15",
+      "description": "ハウジング　2.0L",
+      "box_list": [
+        {
+          "part_number": "111032402200",
+          "count": 15
+        },
+        {
+          "part_number": "111032401100",
+          "count": 15
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413D"
+    },
+    "26413D_14-14": {
+      "name": "26413D_14-14",
+      "description": "ハウジング　2.0L（箱数-10%評価）",
+      "box_list": [
+        {
+          "part_number": "111032402200",
+          "count": 14
+        },
+        {
+          "part_number": "111032401100",
+          "count": 14
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413D"
+    },
+    "26413D_12-12": {
+      "name": "26413D_12-12",
+      "description": "ハウジング　2.0L（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "111032402200",
+          "count": 12
+        },
+        {
+          "part_number": "111032401100",
+          "count": 12
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413D"
+    },
+    "26413D_17-17": {
+      "name": "26413D_17-17",
+      "description": "ハウジング　2.0L（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "111032402200",
+          "count": 17
+        },
+        {
+          "part_number": "111032401100",
+          "count": 17
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413D"
+    },
+    "26413D_18-18": {
+      "name": "26413D_18-18",
+      "description": "ハウジング　2.0L（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "111032402200",
+          "count": 18
+        },
+        {
+          "part_number": "111032401100",
+          "count": 18
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413D"
+    },
+    "26413D_15-14": {
+      "name": "26413D_15-14",
+      "description": "ハウジング　2.0L",
+      "box_list": [
+        {
+          "part_number": "111032402200",
+          "count": 15
+        },
+        {
+          "part_number": "111032401100",
+          "count": 14
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413D"
+    },
+    "26413D_14-13": {
+      "name": "26413D_14-13",
+      "description": "ハウジング　2.0L（箱数-10%評価）",
+      "box_list": [
+        {
+          "part_number": "111032402200",
+          "count": 14
+        },
+        {
+          "part_number": "111032401100",
+          "count": 13
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413D"
+    },
+    "26413D_12-11": {
+      "name": "26413D_12-11",
+      "description": "ハウジング　2.0L（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "111032402200",
+          "count": 12
+        },
+        {
+          "part_number": "111032401100",
+          "count": 11
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413D"
+    },
+    "26413D_17-15": {
+      "name": "26413D_17-15",
+      "description": "ハウジング　2.0L（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "111032402200",
+          "count": 17
+        },
+        {
+          "part_number": "111032401100",
+          "count": 15
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413D"
+    },
+    "26413D_18-17": {
+      "name": "26413D_18-17",
+      "description": "ハウジング　2.0L（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "111032402200",
+          "count": 18
+        },
+        {
+          "part_number": "111032401100",
+          "count": 17
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413D"
+    },
+    "26413D_20-15": {
+      "name": "26413D_20-15",
+      "description": "ハウジング　2.0L",
+      "box_list": [
+        {
+          "part_number": "111032402200",
+          "count": 20
+        },
+        {
+          "part_number": "111032401100",
+          "count": 15
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413D"
+    },
+    "26413D_18-14": {
+      "name": "26413D_18-14",
+      "description": "ハウジング　2.0L（箱数-10%評価）",
+      "box_list": [
+        {
+          "part_number": "111032402200",
+          "count": 18
+        },
+        {
+          "part_number": "111032401100",
+          "count": 14
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413D"
+    },
+    "26413D_16-12": {
+      "name": "26413D_16-12",
+      "description": "ハウジング　2.0L（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "111032402200",
+          "count": 16
+        },
+        {
+          "part_number": "111032401100",
+          "count": 12
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413D"
+    },
+    "26413D_22-17": {
+      "name": "26413D_22-17",
+      "description": "ハウジング　2.0L（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "111032402200",
+          "count": 22
+        },
+        {
+          "part_number": "111032401100",
+          "count": 17
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413D"
+    },
+    "26413D_24-18": {
+      "name": "26413D_24-18",
+      "description": "ハウジング　2.0L（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "111032402200",
+          "count": 24
+        },
+        {
+          "part_number": "111032401100",
+          "count": 18
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413D"
+    },
+    "26413807E_34": {
+      "name": "26413807E_34",
+      "description": "ハウジング　1.5L",
+      "box_list": [
+        {
+          "part_number": "111031502100",
+          "count": 34
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413807E"
+    },
+    "26413807E_31": {
+      "name": "26413807E_31",
+      "description": "ハウジング　1.5L（箱数-10%評価）",
+      "box_list": [
+        {
+          "part_number": "111031502100",
+          "count": 31
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413807E"
+    },
+    "26413807E_27": {
+      "name": "26413807E_27",
+      "description": "ハウジング　1.5L（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "111031502100",
+          "count": 27
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413807E"
+    },
+    "26413807E_37": {
+      "name": "26413807E_37",
+      "description": "ハウジング　1.5L（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "111031502100",
+          "count": 37
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413807E"
+    },
+    "26413807E_41": {
+      "name": "26413807E_41",
+      "description": "ハウジング　1.5L（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "111031502100",
+          "count": 41
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26413807E"
+    },
+    "26410602N_03": {
+      "name": "26410602N_03",
+      "description": "オティックス　ｴﾝﾄﾞｷｬｯﾌﾟ（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "137162501000",
+          "count": 3
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26410602N"
+    },
+    "26410602N_12": {
+      "name": "26410602N_12",
+      "description": "オティックス　ｴﾝﾄﾞｷｬｯﾌﾟ（箱数調整）",
+      "box_list": [
+        {
+          "part_number": "137162501000",
+          "count": 12
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26410602N"
+    },
+    "26410602N_05": {
+      "name": "26410602N_05",
+      "description": "オティックス　ｴﾝﾄﾞｷｬｯﾌﾟ（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "137162501000",
+          "count": 5
+        }
+      ],
+      "supplier_name": "オティックス",
+      "skid_id": "26410602N"
+    },
+    "35810F_28": {
+      "name": "35810F_28",
+      "description": "ROKI",
+      "box_list": [
+        {
+          "part_number": "256012403000",
+          "count": 28
+        }
+      ],
+      "supplier_name": "ROKI",
+      "skid_id": "35810F"
+    },
+    "35810F_18": {
+      "name": "35810F_18",
+      "description": "ROKI",
+      "box_list": [
+        {
+          "part_number": "256012403000",
+          "count": 18
+        }
+      ],
+      "supplier_name": "ROKI",
+      "skid_id": "35810F"
+    },
+    "35810F_16": {
+      "name": "35810F_16",
+      "description": "ROKI（箱数-10%評価）",
+      "box_list": [
+        {
+          "part_number": "256012403000",
+          "count": 16
+        }
+      ],
+      "supplier_name": "ROKI",
+      "skid_id": "35810F"
+    },
+    "35810F_14": {
+      "name": "35810F_14",
+      "description": "ROKI（箱数-20%評価）",
+      "box_list": [
+        {
+          "part_number": "256012403000",
+          "count": 14
+        }
+      ],
+      "supplier_name": "ROKI",
+      "skid_id": "35810F"
+    },
+    "35810F_20": {
+      "name": "35810F_20",
+      "description": "ROKI（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "256012403000",
+          "count": 20
+        }
+      ],
+      "supplier_name": "ROKI",
+      "skid_id": "35810F"
+    },
+    "35810F_22": {
+      "name": "35810F_22",
+      "description": "ROKI（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "256012403000",
+          "count": 22
+        }
+      ],
+      "supplier_name": "ROKI",
+      "skid_id": "35810F"
+    },
+    "35810F_25": {
+      "name": "35810F_25",
+      "description": "ROKI（箱数-10%評価）",
+      "box_list": [
+        {
+          "part_number": "256012403000",
+          "count": 25
+        }
+      ],
+      "supplier_name": "ROKI",
+      "skid_id": "35810F"
+    },
+    "35810F_5-5": {
+      "name": "35810F_5-5",
+      "description": "ROKI（箱数調整）",
+      "box_list": [
+        {
+          "part_number": "256012403000",
+          "count": 5
+        },
+        {
+          "part_number": "256011505000",
+          "count": 5
+        }
+      ],
+      "supplier_name": "ROKI",
+      "skid_id": "35810F"
+    },
+    "35810F_31": {
+      "name": "35810F_31",
+      "description": "ROKI（箱数+10%評価）",
+      "box_list": [
+        {
+          "part_number": "256012403000",
+          "count": 31
+        }
+      ],
+      "supplier_name": "ROKI",
+      "skid_id": "35810F"
+    },
+    "35810F_34": {
+      "name": "35810F_34",
+      "description": "ROKI（箱数+20%評価）",
+      "box_list": [
+        {
+          "part_number": "256012403000",
+          "count": 34
+        }
+      ],
+      "supplier_name": "ROKI",
+      "skid_id": "35810F"
+    },
+    "10451021A_7-5-2": {
+      "description": "EGRバルブ混載",
+      "supplier_name": "愛三工業",
+      "skid_id": "10451021A",
+      "name": "10451021A_7-5-2",
+      "box_list": [
+        {
+          "part_number": "256201535000",
+          "count": 7
+        },
+        {
+          "part_number": "256202405000",
+          "count": 5
+        },
+        {
+          "part_number": "122042501000",
+          "count": 2
+        }
+      ]
+    },
+    "10451021A_7-7-4": {
+      "description": "EGRバルブ混載",
+      "supplier_name": "愛三工業",
+      "skid_id": "10451021A",
+      "name": "10451021A_7-7-4",
+      "box_list": [
+        {
+          "part_number": "256201535000",
+          "count": 7
+        },
+        {
+          "part_number": "256202405000",
+          "count": 7
+        },
+        {
+          "part_number": "122042501000",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "approval_state": {
+    "10194030J_11": true,
+    "1019ZOGAE_04": true,
+    "1019ZOGAE_05": true,
+    "1019ZOGAE_03": true,
+    "1019ZOGAE_11": true,
+    "1019ZOGAE_16": true,
+    "1019ZOGAE_15": true,
+    "1019ZOGAE_14": true,
+    "1019ZOGAE_12": true,
+    "1019ZOGAE_17": true,
+    "1019ZOGAE_18": true,
+    "10196017B_63": true,
+    "10196017B_35": true,
+    "10196017B_49": true,
+    "10196017B_69": true,
+    "10197H_12": true,
+    "10197H_21": true,
+    "10197H_36": true,
+    "10197H_05": true,
+    "10197H_10": true,
+    "10198K_14-14-2": true,
+    "10198K_4-3-7": true,
+    "10198K_10-4-6": true,
+    "10198K_14-14-8": true,
+    "10198K_14-18-3": true,
+    "10196017B_10": true,
+    "10196017B_07": true,
+    "10196017B_22": true,
+    "10196017B_11": true,
+    "10196017B_12": true,
+    "1019ZB_23": true,
+    "1019ZB_21": true,
+    "1019ZB_18": true,
+    "1019ZB_25": true,
+    "1019ZB_28": true,
+    "1019ZF_17": true,
+    "1019ZF_15": true,
+    "1019ZF_14": true,
+    "1019ZF_19": true,
+    "1019ZF_20": true,
+    "1019ZM01A_04": true,
+    "1019ZM01A_03": true,
+    "1019ZM01A_05": true,
+    "1019ZOGAC_08": true,
+    "1019ZOGAC_07": true,
+    "1019ZOGAC_06": true,
+    "1019ZOGAC_09": true,
+    "1019ZOGAC_10": true,
+    "10194030J_10": true,
+    "10194030J_09": true,
+    "10194030J_12": true,
+    "10194030J_13": true,
+    "11472002A_06": true,
+    "11472002A_11": true,
+    "11472002A_10": true,
+    "11472002A_09": true,
+    "11472002A_12": true,
+    "11472002A_13": true,
+    "11472002A_05": true,
+    "11472002A_07": true,
+    "1100B00CC_44": true,
+    "1100B00CC_40": true,
+    "1100B00CC_35": true,
+    "1100B00CC_48": true,
+    "1100B00CC_53": true,
+    "32950X_18": true,
+    "32950X_16": true,
+    "32950X_14": true,
+    "32950X_20": true,
+    "32950X_22": true,
+    "49190UNTO_08": true,
+    "49190UNTO_09": true,
+    "49190UNTO_11": true,
+    "49190UNTO_07": true,
+    "49190UNTO_06": true,
+    "49190UNTO_10": true,
+    "48150A_3-7-6-17": true,
+    "48150001B_31": true,
+    "48150001B_28": true,
+    "48150001B_25": true,
+    "48150001B_34": true,
+    "48150001B_37": true,
+    "48150A_3-6-5-15": true,
+    "48150A_2-6-5-14": true,
+    "48150A_3-8-7-19": true,
+    "48150A_4-8-7-20": true,
+    "26410602N_04": true,
+    "26411F_16-8-4": true,
+    "26411F_14-7-4": true,
+    "26411F_13-6-3": true,
+    "26411F_18-9-4": true,
+    "26411F_19-10-5": true,
+    "26413807E_15": true,
+    "26413807E_14": true,
+    "26413807E_12": true,
+    "26413807E_17": true,
+    "26413807E_18": true,
+    "26412D_05": true,
+    "26412D_09": true,
+    "26412D_04": true,
+    "26412D_07": true,
+    "26412D_06": true,
+    "26413807E_42": true,
+    "26413807E_38": true,
+    "26413807E_46": true,
+    "26413807E_50": true,
+    "26413D_15-15": true,
+    "26413D_14-14": true,
+    "26413D_12-12": true,
+    "26413D_17-17": true,
+    "26413D_18-18": true,
+    "26413D_15-14": true,
+    "26413D_14-13": true,
+    "26413D_12-11": true,
+    "26413D_17-15": true,
+    "26413D_18-17": true,
+    "26413D_20-15": true,
+    "26413D_18-14": true,
+    "26413D_16-12": true,
+    "26413D_22-17": true,
+    "26413D_24-18": true,
+    "26413807E_34": true,
+    "26413807E_31": true,
+    "26413807E_27": true,
+    "26413807E_37": true,
+    "26413807E_41": true,
+    "26410602N_03": true,
+    "26410602N_12": true,
+    "26410602N_05": true,
+    "35810F_28": true,
+    "35810F_18": true,
+    "35810F_16": true,
+    "35810F_14": true,
+    "35810F_20": true,
+    "35810F_22": true,
+    "35810F_25": true,
+    "35810F_5-5": true,
+    "35810F_31": true,
+    "35810F_34": true,
+    "10451021A_7-5-2": true,
+    "10451021A_7-7-4": true
+  }
+}
